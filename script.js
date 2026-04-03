@@ -1521,18 +1521,25 @@ function openLessonsStudio(subject) {
 }
 
 function renderAdminLessons(subject) {
+    console.log('🎨 Rendering admin lessons for:', subject);
     adminLessonsList.innerHTML = '';
     
     // Get admin lessons from Firebase examData
     if (currentUser && db) {
         const adminId = currentUser.uid;
         db.collection('examData').doc(adminId).get().then(doc => {
+            console.log('📖 Firebase doc exists:', doc.exists);
             if (doc.exists) {
                 const adminData = doc.data();
+                console.log('📄 Admin data:', adminData);
+                console.log('📚 Subject data:', adminData[subject]);
+                
                 if (adminData[subject] && adminData[subject].lessons) {
                     const adminLessons = adminData[subject].lessons;
+                    console.log('✅ Found', adminLessons.length, 'lessons');
                     
                     if (adminLessons.length === 0) {
+                        console.log('❌ No lessons, showing empty state');
                         adminLessonsEmpty.classList.remove('hidden');
                         return;
                     }
@@ -1543,19 +1550,26 @@ function renderAdminLessons(subject) {
                     mainContainer.style.cssText = 'display: grid; grid-template-columns: 1fr; gap: 2rem;';
                     
                     adminLessons.forEach(lesson => {
+                        console.log('🎓 Rendering lesson:', lesson.title);
                         mainContainer.appendChild(renderAdminLessonCard(lesson, subject));
                     });
                     
                     adminLessonsList.appendChild(mainContainer);
+                    console.log('✨ Admin lessons rendered successfully');
                 } else {
+                    console.log('⚠️ No subject or lessons property');
                     adminLessonsEmpty.classList.remove('hidden');
                 }
+            } else {
+                console.log('⚠️ Doc does not exist');
+                adminLessonsEmpty.classList.remove('hidden');
             }
         }).catch(error => {
-            console.error('Error loading admin lessons:', error);
+            console.error('❌ Error loading admin lessons:', error);
             adminLessonsEmpty.classList.remove('hidden');
         });
     } else {
+        console.error('❌ No currentUser or db');
         adminLessonsEmpty.classList.remove('hidden');
     }
 }
