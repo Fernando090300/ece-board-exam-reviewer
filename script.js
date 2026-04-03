@@ -1796,17 +1796,8 @@ function viewPDF(lesson) {
     }
     
     pdfViewerTitle.textContent = lesson.title;
-    
-    // Check if it's a Google Drive file or local data URL
-    if (lesson.pdfUrl.includes('drive.google.com')) {
-        // Google Drive file - use Google Drive Viewer
-        const fileId = lesson.pdfId || lesson.pdfUrl.split('id=')[1];
-        pdfViewerIframe.src = `https://drive.google.com/file/d/${fileId}/preview`;
-    } else {
-        // Local data URL
-        pdfViewerIframe.src = lesson.pdfUrl;
-    }
-    
+    // Set the iframe source directly - works for both Google Drive preview URLs and local data URLs
+    pdfViewerIframe.src = lesson.pdfUrl;
     pdfViewerModal.classList.remove('hidden');
 }
 
@@ -1911,7 +1902,7 @@ if (googleDriveOkBtn) {
         }
         
         if (currentLessonForUpload) {
-            currentLessonForUpload.pdfUrl = `https://drive.google.com/uc?id=${fileId}&export=download`;
+            currentLessonForUpload.pdfUrl = `https://drive.google.com/file/d/${fileId}/preview`;
             currentLessonForUpload.pdfId = fileId;
             currentLessonForUpload.pdfName = `PDF from Google Drive`;
             saveDB();
