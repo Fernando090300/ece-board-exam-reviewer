@@ -2407,19 +2407,41 @@ function createQuizForLesson(lesson, subject) {
 }
 
 function takeQuizForLesson(lesson, subject) {
-    console.log('📝 Taking quiz for lesson:', lesson.title);
+    console.log('📝 Taking lesson quiz:', lesson.title);
     
     if (!lesson.quiz || lesson.quiz.length === 0) {
         showNotification('This lesson has no quiz yet', 'info', 2000);
         return;
     }
     
-    // Questions are already full objects in lesson.quiz (not IDs)
-    const questions = lesson.quiz;
-    console.log('🧪 Found', questions.length, 'questions for quiz');
+    // Set up exam mode for lesson quiz
+    currentLessonQuiz = lesson;
+    examMode = 'lesson';
     
-    // Show quiz in a modal/view
-    showLessonQuizModal(lesson, questions);
+    // Set questions from lesson
+    examQuestionsPool = [...lesson.quiz]; // Copy array to avoid mutations
+    userAnswers = new Array(examQuestionsPool.length).fill(null);
+    currentQuestionIndex = 0;
+    
+    // Navigate to Exam section
+    const quizNav = document.querySelector('[data-target="quiz"]');
+    if (quizNav) {
+        quizNav.click();
+    }
+    
+    // Hide start screen, show exam interface
+    const startScreen = document.getElementById('quiz-start-screen');
+    const examContainer = document.getElementById('quiz-container');
+    if (startScreen) startScreen.classList.add('hidden');
+    if (examContainer) examContainer.classList.remove('hidden');
+    
+    // Build navigator and start
+    buildNavigator();
+    loadQuestion(0);
+    
+    // Default 15 minutes for lesson quizzes
+    examDuration = 15 * 60;
+    startTimer();
 }
 
 function showLessonQuizModal(lesson, questions) {
@@ -3953,13 +3975,21 @@ function loadQuestion(index) {
     currentQuestionIndex = index;
     const q = examQuestionsPool[currentQuestionIndex];
     
-    questionText.textContent = q.question;
+    // Support LaTeX in questions
+    if (q.question && (q.question.includes('$') || q.question.includes('<'))) {
+        questionText.innerHTML = q.question;
+    } else {
+        questionText.textContent = q.question;
+    }
+    
     counterText.textContent = `Question ${currentQuestionIndex + 1} of ${examQuestionsPool.length}`;
     
     // Display subject/section and difficulty
     let badgeText = q.subject || "General";
     if (examMode === 'mockboard') {
         badgeText = `${currentSubject} Section (${currentSection + 1} of 4)`;
+    } else if (examMode === 'lesson' && currentLessonQuiz) {
+        badgeText = `${currentLessonQuiz.title} (Lesson Quiz)`;
     }
     const difficulty = q.difficulty || 'MEDIUM';
     const difficultyColor = difficulty === 'EASY' ? '#4ade80' : difficulty === 'MEDIUM' ? '#facc15' : '#ef4444';
@@ -3989,7 +4019,12 @@ function loadQuestion(index) {
         
         label.appendChild(radio);
         const textSpan = document.createElement('span');
-        textSpan.innerHTML = opt;
+        // Support LaTeX in options
+        if (opt && (opt.includes('$') || opt.includes('<'))) {
+            textSpan.innerHTML = opt;
+        } else {
+            textSpan.textContent = opt;
+        }
         label.appendChild(textSpan);
         optionsContainer.appendChild(label);
     });
@@ -4088,6 +4123,89 @@ function finalizeExam() {
             currentSection++;
             loadNextSection();
         });
+        
+        return;
+    }
+    
+    // Lesson mode - show results and option to return to lessons
+    if (examMode === 'lesson' && currentLessonQuiz) {
+        triggerFade();
+        
+        let score = 0;
+        examQuestionsPool.forEach((q, i) => {
+            const uAnsIdx = userAnswers[i];
+            if (uAnsIdx === q.correct) score++;
+        });
+        
+        const percentage = Math.round((score / examQuestionsPool.length) * 100);
+        
+        const guestMessage = !currentUser ? `
+            <div style="background: var(--error)20; border: 2px solid var(--error); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 2rem; text-align: center;">
+                <p style="color: var(--error); font-weight: 600; margin: 0 0 0.75rem 0;">⚠️ Results Not Saved</p>
+                <p class="text-muted" style="margin: 0 0 1rem 0; font-size: 0.9rem;">You're in guest mode. Log in to save your results and track your progress.</p>
+                <button id="lesson-quiz-login-btn" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">Login to Save Results</button>
+            </div>
+        ` : '';
+        
+        examContainer.innerHTML = `
+            <div class="text-center" style="padding: 4rem 2rem; max-width: 700px; margin: 0 auto;">
+                <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Quiz Complete!</h2>
+                <p class="text-muted" style="margin-bottom: 2rem;">${currentLessonQuiz.title}</p>
+                
+                ${guestMessage}
+                
+                <div style="font-size: 5rem; font-weight: 800; font-family: var(--font-heading); margin: 2rem 0; color: ${percentage >= 70 ? 'var(--success)' : 'var(--primary)'}; line-height: 1;">
+                    ${percentage}%
+                </div>
+                
+                <div style="font-size: 1.1rem; margin-bottom: 3rem;">
+                    Score: <strong>${score} / ${examQuestionsPool.length}</strong>
+                </div>
+
+                <button id="return-to-lessons-btn" class="btn btn-primary" style="width: 100%; margin-top: 2rem;">Return to Lessons</button>
+            </div>
+        `;
+
+        // Save to exam history
+        const examResult = {
+            mode: 'lesson',
+            type: currentLessonQuiz.title,
+            subject: currentLessonQuiz.subject || 'General',
+            score: percentage,
+            correct: score,
+            total: examQuestionsPool.length,
+            timeSpent: 0,
+            answers: userAnswers,
+            questions: examQuestionsPool
+        };
+        
+        recordExamResult(examResult);
+        renderAnalytics();
+        
+        // Return to lessons button handler
+        document.getElementById('return-to-lessons-btn').addEventListener('click', () => {
+            // Reset exam state
+            examMode = 'practice';
+            currentLessonQuiz = null;
+            examQuestionsPool = [];
+            userAnswers = [];
+            currentQuestionIndex = 0;
+            
+            // Navigate back to lessons
+            document.querySelector('[data-target="lessons"]').click();
+        });
+        
+        // Add event listener for guest login button
+        if (!currentUser) {
+            const lessonQuizLoginBtn = document.getElementById('lesson-quiz-login-btn');
+            if (lessonQuizLoginBtn) {
+                lessonQuizLoginBtn.addEventListener('click', () => {
+                    authModal.classList.remove('hidden');
+                    loginForm.classList.remove('hidden');
+                    registerForm.classList.add('hidden');
+                });
+            }
+        }
         
         return;
     }
