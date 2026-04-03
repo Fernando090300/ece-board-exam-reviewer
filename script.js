@@ -3641,18 +3641,18 @@ function showMockBoardSettings() {
     Promise.resolve(getAccessibleQuestions()).then(questionsDB => {
         subjects.forEach(subject => {
             const subjectEl = document.createElement('div');
-            subjectEl.style.cssText = 'border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--card-bg);';
+            subjectEl.style.cssText = 'border: 2px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--card-bg); transition: all 0.2s;';
             
             const headerEl = document.createElement('div');
-            headerEl.style.cssText = 'padding: 1rem; background: var(--bg-color); cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600;';
+            headerEl.style.cssText = 'padding: 1.25rem 1.5rem; background: var(--bg-color); cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 1.05rem; border-bottom: 2px solid var(--border);';
             headerEl.innerHTML = `
-                <span>${subject} <span class="text-muted" style="font-size: 0.85rem; font-weight: 400;">(Weight: ${subjectWeights[subject]})</span></span>
-                <span id="arrow-${subject}" style="font-size: 1.2rem;">▼</span>
+                <span style="color: var(--text-main);">${subject} <span class="text-muted" style="font-size: 0.85rem; font-weight: 500; margin-left: 0.5rem;">(Weight: ${subjectWeights[subject]})</span></span>
+                <span id="arrow-${subject}" style="font-size: 1.2rem; transition: transform 0.3s;">▼</span>
             `;
             
             const coursesContainerEl = document.createElement('div');
             coursesContainerEl.id = `courses-${subject}`;
-            coursesContainerEl.style.cssText = 'padding: 1rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.75rem; max-height: 250px; overflow-y: auto; scrollbar-gutter: stable;';
+            coursesContainerEl.style.cssText = 'padding: 1.5rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 1.25rem; max-height: 350px; overflow-y: auto; scrollbar-gutter: stable;';
             
             const courses = questionsDB[subject]?.courses || [];
             
@@ -3662,15 +3662,23 @@ function showMockBoardSettings() {
                 mockBoardConfig[subject] = {};
                 courses.forEach(course => {
                     const courseEl = document.createElement('div');
-                    courseEl.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-alt); border-radius: 5px;';
-                    const adminBadge = course.isAdmin ? ' <span style="font-size:0.75rem; color:var(--primary);">[Admin]</span>' : '';
+                    courseEl.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 1.25rem; background: var(--bg-alt); border-radius: 8px; border: 1px solid var(--border); transition: all 0.2s;';
+                    const adminBadge = course.isAdmin ? ' <span style="font-size:0.8rem; color:var(--accent); background: rgba(255,165,0,0.15); padding: 0.35rem 0.7rem; border-radius: 4px; font-weight: 600;">[Admin]</span>' : '';
                     courseEl.innerHTML = `
-                        <div>
-                            <div style="font-weight: 500;">${course.title}${adminBadge}</div>
-                            <div class="text-muted" style="font-size: 0.85rem;">${course.questions.length} available</div>
+                        <div style="flex: 1; margin-right: 1rem;">
+                            <div style="font-weight: 600; font-size: 1rem; color: var(--text-main); margin-bottom: 0.5rem;">${course.title}${adminBadge}</div>
+                            <div class="text-muted" style="font-size: 0.9rem;">${course.questions.length} question${course.questions.length !== 1 ? 's' : ''} available</div>
                         </div>
-                        <input type="number" min="0" max="${course.questions.length}" value="0" data-subject="${subject}" data-course-id="${course.id}" class="mock-board-quantity-input" style="width: 70px; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-color); color: var(--text-main); font-size: 1rem; text-align: center;">
+                        <input type="number" min="0" max="${course.questions.length}" value="0" data-subject="${subject}" data-course-id="${course.id}" class="mock-board-quantity-input" style="width: 80px; padding: 0.75rem; border: 2px solid var(--border); border-radius: 6px; background: var(--bg-color); color: var(--text-main); font-size: 1rem; text-align: center; font-weight: 600;">
                     `;
+                    courseEl.onmouseenter = () => {
+                        courseEl.style.borderColor = 'var(--primary)';
+                        courseEl.style.backgroundColor = 'var(--card-bg)';
+                    };
+                    courseEl.onmouseleave = () => {
+                        courseEl.style.borderColor = 'var(--border)';
+                        courseEl.style.backgroundColor = 'var(--bg-alt)';
+                    };
                     coursesContainerEl.appendChild(courseEl);
                 });
             }
