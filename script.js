@@ -1522,11 +1522,13 @@ function openLessonsStudio(subject) {
 
 function renderAdminLessons(subject) {
     console.log('🎨 Rendering admin lessons for:', subject);
+    console.log('🔑 Current user ID in render:', currentUser?.uid);
     adminLessonsList.innerHTML = '';
     
     // Get admin lessons from Firebase examData
     if (currentUser && db) {
         const adminId = currentUser.uid;
+        console.log('🔑 Admin ID being queried:', adminId);
         db.collection('examData').doc(adminId).get().then(doc => {
             console.log('📖 Firebase doc exists:', doc.exists);
             if (doc.exists) {
@@ -2140,8 +2142,10 @@ if (saveLessonBtn) {
                     createdAt: new Date().toISOString()
                 };
                 
+                console.log('🔑 Current user ID:', currentUser.uid);
                 db.collection('examData').doc(currentUser.uid).get().then(doc => {
                     console.log('📖 Lesson save: checking Firebase examData...');
+                    console.log('📖 Doc exists at save time:', doc.exists);
                     let data = doc.exists ? doc.data() : {};
                     
                     // Initialize subject structure if it doesn't exist
