@@ -1521,27 +1521,19 @@ function openLessonsStudio(subject) {
 }
 
 function renderAdminLessons(subject) {
-    console.log('🎨 Rendering admin lessons for:', subject);
-    console.log('🔑 Current user ID in render:', currentUser?.id);
     adminLessonsList.innerHTML = '';
     
     // Get admin lessons from Firebase examData
     if (currentUser && db) {
         const adminId = currentUser.id;
-        console.log('🔑 Admin ID being queried:', adminId);
         db.collection('examData').doc(adminId).get().then(doc => {
-            console.log('📖 Firebase doc exists:', doc.exists);
             if (doc.exists) {
                 const adminData = doc.data();
-                console.log('📄 Admin data:', adminData);
-                console.log('📚 Subject data:', adminData[subject]);
                 
                 if (adminData[subject] && adminData[subject].lessons) {
                     const adminLessons = adminData[subject].lessons;
-                    console.log('✅ Found', adminLessons.length, 'lessons');
                     
                     if (adminLessons.length === 0) {
-                        console.log('❌ No lessons, showing empty state');
                         adminLessonsEmpty.classList.remove('hidden');
                         return;
                     }
@@ -1552,26 +1544,19 @@ function renderAdminLessons(subject) {
                     mainContainer.style.cssText = 'display: grid; grid-template-columns: 1fr; gap: 2rem;';
                     
                     adminLessons.forEach(lesson => {
-                        console.log('🎓 Rendering lesson:', lesson.title);
                         mainContainer.appendChild(renderAdminLessonCard(lesson, subject));
                     });
                     
                     adminLessonsList.appendChild(mainContainer);
-                    console.log('✨ Admin lessons rendered successfully');
                 } else {
-                    console.log('⚠️ No subject or lessons property');
                     adminLessonsEmpty.classList.remove('hidden');
                 }
-            } else {
-                console.log('⚠️ Doc does not exist');
-                adminLessonsEmpty.classList.remove('hidden');
             }
         }).catch(error => {
             console.error('❌ Error loading admin lessons:', error);
             adminLessonsEmpty.classList.remove('hidden');
         });
     } else {
-        console.error('❌ No currentUser or db');
         adminLessonsEmpty.classList.remove('hidden');
     }
 }
@@ -2234,7 +2219,6 @@ if (saveLessonBtn) {
             // Create new lesson
             if (isAdmin) {
                 // Admin creating admin lesson - save to Firebase
-                console.log('📝 Admin creating new lesson:', name);
                 const newLesson = {
                     id: 'lesson_' + Date.now(),
                     title: name,
@@ -2246,10 +2230,7 @@ if (saveLessonBtn) {
                     createdAt: new Date().toISOString()
                 };
                 
-                console.log('🔑 Current user ID:', currentUser.id);
                 db.collection('examData').doc(currentUser.id).get().then(doc => {
-                    console.log('📖 Lesson save: checking Firebase examData...');
-                    console.log('📖 Doc exists at save time:', doc.exists);
                     let data = doc.exists ? doc.data() : {};
                     
                     // Initialize subject structure if it doesn't exist
@@ -2263,10 +2244,8 @@ if (saveLessonBtn) {
                     }
                     
                     data[activeSubject].lessons.push(newLesson);
-                    console.log('💾 Saving to Firebase:', data[activeSubject].lessons);
                     
                     db.collection('examData').doc(currentUser.id).set(data, { merge: true }).then(() => {
-                        console.log('✅ Lesson created successfully');
                         showNotification(`Lesson "${name}" created`, 'success', 2000);
                         renderAdminLessons(activeSubject);
                         lessonModal.classList.add('hidden');
