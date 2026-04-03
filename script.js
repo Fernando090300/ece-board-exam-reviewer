@@ -3763,8 +3763,17 @@ function showManageAccessModal() {
         document.getElementById('admin-access-selected-users').textContent = emails.length;
     });
     
-    // Save handler
-    document.getElementById('admin-manage-access-save-btn').onclick = async () => {
+    // Save handler - remove old listeners first to avoid duplicates
+    const saveBtn = document.getElementById('admin-manage-access-save-btn');
+    const cancelBtn = document.getElementById('admin-manage-access-cancel-btn');
+    
+    // Clone and replace to remove old event listeners
+    const newSaveBtn = saveBtn.cloneNode(true);
+    const newCancelBtn = cancelBtn.cloneNode(true);
+    saveBtn.parentNode.replaceChild(newSaveBtn, saveBtn);
+    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
+    
+    newSaveBtn.onclick = async () => {
         console.log('📋 Manage Access Save clicked');
         console.log('Selected courses:', Array.from(selectedCourses));
         
@@ -3838,7 +3847,7 @@ function showManageAccessModal() {
         }
     };
     
-    document.getElementById('admin-manage-access-cancel-btn').onclick = () => {
+    newCancelBtn.onclick = () => {
         modal.classList.add('hidden');
     };
 }
