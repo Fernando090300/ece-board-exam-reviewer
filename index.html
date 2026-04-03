@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ECE Board Exam Reviewer | Premium Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processRefs: true,
+                processEnvironments: true
+            },
+            svg: {
+                fontCache: 'global'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+</head>
+<body>
+    <!-- Guest Mode Warning Banner - Popup -->
+    <div id="guest-mode-banner" class="guest-mode-banner-popup" style="display: none;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+            <div style="flex: 1;">
+                <span style="font-size: 0.95rem;">⚠️ <strong>Guest Mode</strong> - Your data won't be saved.</span>
+                <div style="margin-top: 0.75rem; display: flex; gap: 0.5rem;">
+                    <button id="banner-login-btn" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Login to Save</button>
+                    <button id="banner-minimize-btn" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Minimize</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Guest Mode Minimized Button -->
+    <button id="guest-mode-minimized" class="guest-mode-minimized-btn" style="display: none;" title="Guest Mode - Click to expand">?</button>
+
+    <!-- Firebase Sync Notification -->
+    <div id="sync-notification" class="sync-notification-container" style="position: fixed; bottom: 20px; right: 20px; z-index: 10000; max-width: 350px;">
+    </div>
+
+    <!-- Static Top Header -->
+    <header class="top-header">
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <a href="#" class="logo nav-item-link" data-target="home">ECE<span>Review.</span></a>
+            <div id="auth-status" style="display: flex; align-items: center; gap: 1rem; margin-left: auto;">
+                <span id="auth-status-text" class="text-muted" style="font-size: 0.9rem;">Not logged in</span>
+                <button id="auth-toggle-btn" class="btn btn-small" style="padding: 0.5rem 1rem; font-size: 0.85rem;">Login</button>
+            </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 1rem; margin-left: auto;">
+            <div id="user-profile-dropdown" class="user-profile-dropdown hidden" style="position: relative;">
+                <button id="user-menu-btn" class="btn btn-profile" style="padding: 0.5rem 1rem; font-size: 0.9rem; display: flex; align-items: center; gap: 0.5rem; background: var(--primary); color: white; border-radius: 20px; border: none; cursor: pointer;">
+                    <span id="user-avatar-letter" style="display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,0.2); font-weight: 700; font-size: 0.85rem;">U</span>
+                    <span id="user-short-name" style="max-width: 100px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">User</span>
+                </button>
+                <div id="user-menu-dropdown" class="user-menu-dropdown hidden" style="position: absolute; top: 100%; right: 0; margin-top: 0.5rem; background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius); min-width: 180px; z-index: 1000; box-shadow: 0 4px 12px rgba(0,0,0,0.15);">
+                    <div style="padding: 1rem; border-bottom: 1px solid var(--border); font-size: 0.9rem;">
+                        <div id="user-menu-name" style="font-weight: 600; color: var(--text-main);">John Doe</div>
+                        <div id="user-menu-email" style="color: var(--text-muted); font-size: 0.85rem;">john@example.com</div>
+                    </div>
+                    <button id="profile-btn" class="user-menu-item" style="width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 0.9rem; transition: background 0.2s;">👤 My Profile</button>
+                    <button id="achievements-btn" class="user-menu-item" style="width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 0.9rem; transition: background 0.2s;">🏆 Achievements</button>
+                    <button id="settings-btn" class="user-menu-item" style="width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: var(--text-main); cursor: pointer; font-size: 0.9rem; transition: background 0.2s;">⚙️ Settings</button>
+                    <hr style="margin: 0; border: none; border-top: 1px solid var(--border);">
+                    <button id="logout-btn" class="user-menu-item" style="width: 100%; padding: 0.75rem 1rem; text-align: left; background: none; border: none; color: var(--error); cursor: pointer; font-size: 0.9rem; transition: background 0.2s;">🚪 Logout</button>
+                </div>
+            </div>
+        </div>
+        <button id="theme-toggle" class="theme-btn" aria-label="Toggle Dark Mode">
+            <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="hidden"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+            <svg id="sun-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        </button>
+    </header>
+
+    <!-- Floating Glass Dock -->
+    <nav class="glass-dock">
+        <ul class="dock-links">
+            <li>
+                <a href="#" class="nav-item-link active" data-target="home">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    <span class="dock-tooltip">Home</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="nav-item-link" data-target="subjects">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>
+                    <span class="dock-tooltip">Modules</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="nav-item-link" data-target="quiz">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+                    <span class="dock-tooltip">Exam</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="nav-item-link" data-target="progress">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+                    <span class="dock-tooltip">Progress</span>
+                </a>
+            </li>
+            <li>
+                <a href="#" class="nav-item-link" data-target="profile">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                    <span class="dock-tooltip">Profile</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Auth Modals -->
+    <div id="auth-modal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 450px;">
+            <div id="login-form" class="auth-form">
+                <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Welcome Back</h3>
+                <p class="text-muted" style="margin-bottom: 2rem;">Log in to your account to continue studying.</p>
+                
+                <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem;">
+                    <div>
+                        <label for="login-email" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Email</label>
+                        <input type="email" id="login-email" placeholder="you@example.com" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                    </div>
+                    <div>
+                        <label for="login-password" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Password</label>
+                        <input type="password" id="login-password" placeholder="••••••••" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                    </div>
+                </div>
+                
+                <div id="login-error" class="text-error" style="display: none; margin-bottom: 1rem; padding: 0.75rem; background: var(--error)20; border-radius: 4px; font-size: 0.9rem;"></div>
+                
+                <button id="login-submit-btn" class="btn btn-primary" style="width: 100%; margin-bottom: 1rem;">Login</button>
+                
+                <div style="text-align: center;">
+                    <span class="text-muted">Don't have an account? </span>
+                    <button id="switch-to-register-btn" style="background: none; border: none; color: var(--primary); cursor: pointer; font-weight: 600; text-decoration: underline;">Sign up</button>
+                </div>
+            </div>
+
+            <div id="register-form" class="auth-form hidden">
+                <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Create Account</h3>
+                <p class="text-muted" style="margin-bottom: 2rem;">Join to start your board exam journey.</p>
+                
+                <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 2rem;">
+                    <div>
+                        <label for="register-name" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Full Name</label>
+                        <input type="text" id="register-name" placeholder="John Doe" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                    </div>
+                    <div>
+                        <label for="register-email" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Email</label>
+                        <input type="email" id="register-email" placeholder="you@example.com" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                    </div>
+                    <div>
+                        <label for="register-password" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Password</label>
+                        <input type="password" id="register-password" placeholder="••••••••" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                        <div class="text-muted" style="font-size: 0.8rem; margin-top: 0.25rem;">At least 6 characters</div>
+                    </div>
+                    <div>
+                        <label for="register-confirm-password" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Confirm Password</label>
+                        <input type="password" id="register-confirm-password" placeholder="••••••••" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                    </div>
+                </div>
+                
+                <div id="register-error" class="text-error" style="display: none; margin-bottom: 1rem; padding: 0.75rem; background: var(--error)20; border-radius: 4px; font-size: 0.9rem;"></div>
+                
+                <button id="register-submit-btn" class="btn btn-primary" style="width: 100%; margin-bottom: 1rem;">Create Account</button>
+                
+                <div style="text-align: center;">
+                    <span class="text-muted">Already have an account? </span>
+                    <button id="switch-to-login-btn" style="background: none; border: none; color: var(--primary); cursor: pointer; font-weight: 600; text-decoration: underline;">Login</button>
+                </div>
+            </div>
+
+            <button id="close-auth-modal-btn" class="btn btn-secondary" style="width: 100%; margin-top: 1rem;">Close</button>
+        </div>
+    </div>
+
+    <main class="main-content">
+
+        <!-- HOME PAGE -->
+        <div id="home" class="page-section active">
+            <header class="section hero">
+                <div class="hero-content">
+                    <div class="pill-badge">Licensed Professional</div>
+                    <h1 class="hero-title title-gradient">Master the ECE<br>Board Exam.</h1>
+                    <p>Elevate your knowledge with adaptive quizzes, real-world simulations, and detailed analytics to guarantee your license.</p>
+                    <div style="display: flex; gap: 1rem; flex-wrap: wrap; margin-top: 2rem;">
+                        <button id="hero-start-exam-btn" class="btn btn-primary" style="flex: 1; min-width: 200px;">Start Examination Simulation</button>
+                        <button id="hero-login-btn" class="btn btn-secondary" style="flex: 1; min-width: 200px; display: none;">Login to Get Started</button>
+                    </div>
+                </div>
+            </header>
+        </div>
+
+        <!-- SUBJECTS PAGE / STUDIO -->
+        <div id="subjects" class="page-section">
+            <section class="section bg-alt" style="min-height: 100vh;">
+                <div class="container">
+                    
+                    <!-- Landing View (Standard Subject Cards) -->
+                    <div id="subjects-landing">
+                        <h2 class="section-title">Core Modules Studio</h2>
+                        <p class="text-center text-muted" style="margin-top: -2rem; margin-bottom: 3rem;">Click a module to manage courses and bulk import questions.</p>
+                        <div class="cards-grid">
+                            <div class="card hover-glow subject-card" data-subject="Mathematics">
+                                <div class="card-icon math">∑</div>
+                                <h3>Mathematics</h3>
+                                <p>Manage courses and question banks for Mathematics.</p>
+                            </div>
+                            <div class="card hover-glow subject-card" data-subject="Electronics">
+                                <div class="card-icon elec">⚡</div>
+                                <h3>Electronics Eng.</h3>
+                                <p>Manage courses and question banks for Electronics.</p>
+                            </div>
+                            <div class="card hover-glow subject-card" data-subject="GEAS">
+                                <div class="card-icon geas">🌌</div>
+                                <h3>GEAS</h3>
+                                <p>Manage courses and question banks for GEAS.</p>
+                            </div>
+                            <div class="card hover-glow subject-card" data-subject="EST">
+                                <div class="card-icon est">📡</div>
+                                <h3>EST</h3>
+                                <p>Manage courses and question banks for EST.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Module Studio View (Courses List) -->
+                    <div id="module-studio" class="hidden fade-in-quick">
+                        <button id="back-to-subjects" class="btn btn-secondary mb-4">← Back to Modules</button>
+                        <h2 id="studio-module-title" class="section-title" style="margin-bottom: 1.5rem; text-align: left;">Mathematics</h2>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                            <h3 style="font-size: 1.5rem;">Your Courses</h3>
+                            <button id="create-course-btn" class="btn btn-primary">+ Create Course</button>
+                        </div>
+                        <div id="courses-list" class="courses-grid">
+                            <!-- Course cards dynamically injected -->
+                        </div>
+                        <div id="courses-empty" class="text-muted hidden" style="padding: 3rem; background: var(--card-bg); border-radius: var(--radius); text-align: center; border: 1px dashed var(--border);">
+                            No courses yet. Click "+ Create Course" to start building your curriculum.
+                        </div>
+                    </div>
+
+                    <!-- Course Studio View (Questions Editor) -->
+                    <div id="course-studio" class="hidden fade-in-quick">
+                        <button id="back-to-module" class="btn btn-secondary mb-4">← Back to Courses</button>
+                        <h2 id="studio-course-title" class="section-title" style="margin-bottom: 1rem; text-align: left;">Calculus 101</h2>
+                        
+                        <div class="editor-tabs" style="margin-bottom: 2rem; display: flex; gap: 1rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem;">
+                            <button id="tab-questions" class="btn btn-primary">Questions Bank</button>
+                            <button id="tab-bulk-import" class="btn btn-secondary">Bulk Text Import</button>
+                        </div>
+
+                        <!-- Question List -->
+                        <div id="questions-view">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                                <h4 style="margin: 0;">Existing Questions (<span id="q-count">0</span>)</h4>
+                                <div id="bulk-actions" class="hidden" style="gap: 0.75rem; display: flex;">
+                                    <button id="select-all-btn" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem;">Select All</button>
+                                    <button id="delete-selected-btn" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; color: var(--error); border-color: rgba(239, 68, 68, 0.4);">Delete Selected</button>
+                                </div>
+                            </div>
+                            <div id="questions-list" class="questions-list-container">
+                                <!-- Existing Questions -->
+                            </div>
+                        </div>
+
+                        <!-- Bulk Import View -->
+                        <div id="bulk-import-view" class="hidden">
+                            <div class="import-card" style="background: var(--card-bg); padding: 2.5rem; border-radius: var(--radius-lg); border: 1px solid var(--border);">
+                                <h4 style="margin-bottom: 0.5rem; font-size: 1.25rem;">Paste Custom Formatted Questions</h4>
+                                <p class="text-muted" style="margin-bottom: 1.5rem; font-size: 0.95rem; line-height: 1.8;">
+                                    Please use the following syntax for bulk parsing:<br>
+                                    <code style="display: block; background: var(--bg-alt); padding: 1rem; border-radius: 6px; margin-top: 0.5rem; font-family: monospace;">
+                                        Q: What component in a BJT amplifier circuit provides negative feedback and helps stabilize the gain? [MEDIUM]<br>
+                                        A) Bypass capacitor<br>
+                                        B) Base biasing resistor<br>
+                                        C) Coupling capacitor<br>
+                                        D) Emitter resistor *<br>
+                                        <br>
+                                        Q: Find the derivative of $f(x) = \sin(x)$ [EASY]<br>
+                                        A) $\cos(x)$<br>
+                                        B) $-\cos(x)$ *<br>
+                                        C) $\sin(x)$<br>
+                                        D) $\tan(x)$<br>
+                                        <br>
+                                        Note: Add [EASY], [MEDIUM], or [HARD] at end of question line. Default is MEDIUM if not specified.
+                                    </code>
+                                </p>
+                                <textarea id="bulk-import-text" placeholder="Q: Your Question Here...&#10;A) Option 1&#10;B) Option 2&#10;C) Option 3&#10;D) Correct Answer *" style="width: 100%; height: 350px; background: var(--bg-color); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; font-family: monospace; font-size: 0.95rem; resize: vertical; margin-bottom: 1.5rem; outline: none; transition: border-color 0.2s;"></textarea>
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span id="import-status" class="text-muted" style="font-size: 0.9rem;"></span>
+                                    <button id="process-import-btn" class="btn btn-success">Parse & Save Database</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </section>
+        </div>
+
+        <!-- QUIZ EXAM PAGE -->
+        <div id="quiz" class="page-section">
+            <section class="section" style="min-height: 100vh;">
+                <div class="container">
+                    <h2 class="section-title">Examination Interface</h2>
+                    
+                    <!-- Subject/Course Selection Modal -->
+                    <div id="course-selection-modal" class="modal-overlay hidden">
+                        <div class="modal-content">
+                            <h3 id="selection-modal-title" style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Select a Subject</h3>
+                            <p id="selection-modal-subtitle" class="text-muted" style="margin-bottom: 2rem; font-size: 0.95rem;">Choose a subject to explore its courses:</p>
+                            <div id="course-selection-list" style="display: grid; grid-template-columns: 1fr; gap: 0.75rem; max-height: 400px; overflow-y: auto; margin-bottom: 2rem;">
+                                <!-- Subject or course options injected here -->
+                            </div>
+                            <div id="selection-empty" class="text-muted" style="padding: 2rem; text-align: center; border: 1px dashed var(--border); border-radius: var(--radius);">No courses available. Please create a course in Modules first.</div>
+                            <div style="display: flex; justify-content: space-between; gap: 1rem;">
+                                <button id="back-selection-btn" class="btn btn-secondary hidden">← Back</button>
+                                <div style="display: flex; gap: 1rem;">
+                                    <button id="cancel-selection-btn" class="btn btn-secondary">Cancel</button>
+                                    <button id="confirm-selection-btn" class="btn btn-success hidden">Start Exam</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mock Board Settings Modal -->
+                    <div id="mock-board-settings-modal" class="modal-overlay hidden">
+                        <div class="modal-content" style="max-width: 700px;">
+                            <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Configure Mock Board Exam</h3>
+                            <p class="text-muted" style="margin-bottom: 1.5rem; font-size: 0.95rem;">Select how many questions from each course. Subject weights: Math 20%, Electronics 30%, GEAS 20%, EST 30%.</p>
+                            
+                            <div id="mock-board-subjects-container" style="display: flex; flex-direction: column; gap: 1rem; max-height: 500px; overflow-y: auto; margin-bottom: 2rem; padding: 1rem; background: var(--bg-alt); border-radius: var(--radius); border: 1px solid var(--border);">
+                                <!-- Subjects with courses injected here -->
+                            </div>
+
+                            <div style="background: var(--card-bg); padding: 1.5rem; border-radius: var(--radius); margin-bottom: 2rem; border: 1px solid var(--border);">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <span style="font-size: 1rem; font-weight: 600;">Total Questions Selected:</span>
+                                    <span id="mock-board-total-count" style="font-size: 1.5rem; font-weight: 700; color: var(--accent);">0</span>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; justify-content: flex-end; gap: 1rem;">
+                                <button id="cancel-mockboard-btn" class="btn btn-secondary">Cancel</button>
+                                <button id="confirm-mockboard-btn" class="btn btn-success">Start Mock Board</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Time Customization Modal -->
+                    <div id="time-customization-modal" class="modal-overlay hidden">
+                        <div class="modal-content" style="max-width: 500px;">
+                            <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Set Exam Duration</h3>
+                            <p id="time-modal-subtitle" class="text-muted" style="margin-bottom: 2rem; font-size: 0.95rem;">Customize the time limit for your exam. Default is 5 minutes.</p>
+                            
+                            <!-- Practice Mode Time Input -->
+                            <div id="practice-time-inputs" style="background: var(--card-bg); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 2rem;">
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+                                    <div>
+                                        <label for="exam-hours" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Hours</label>
+                                        <input type="number" id="exam-hours" min="0" max="8" value="0" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem; text-align: center;">
+                                    </div>
+                                    <div>
+                                        <label for="exam-minutes" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Minutes</label>
+                                        <input type="number" id="exam-minutes" min="0" max="59" value="5" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem; text-align: center;">
+                                    </div>
+                                </div>
+
+                                <div style="background: var(--bg-alt); padding: 1rem; border-radius: 5px; text-align: center;">
+                                    <span style="font-size: 0.9rem; color: var(--text-muted);">Total Duration:</span>
+                                    <div id="time-display" style="font-size: 1.5rem; font-weight: 700; color: var(--accent); margin-top: 0.5rem;">00:05:00</div>
+                                </div>
+                            </div>
+
+                            <!-- Mock Board Mode Time Inputs (Per Subject) -->
+                            <div id="mockboard-time-inputs" class="hidden" style="background: var(--card-bg); padding: 1.5rem; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 2rem; display: flex; flex-direction: column; gap: 1rem;">
+                                <div>
+                                    <label for="math-time" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Mathematics (minutes)</label>
+                                    <input type="number" id="math-time" min="1" max="180" value="60" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                                </div>
+                                <div>
+                                    <label for="electronics-time" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Electronics (minutes)</label>
+                                    <input type="number" id="electronics-time" min="1" max="180" value="60" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                                </div>
+                                <div>
+                                    <label for="geas-time" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">GEAS (minutes)</label>
+                                    <input type="number" id="geas-time" min="1" max="180" value="60" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                                </div>
+                                <div>
+                                    <label for="est-time" style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">EST (minutes)</label>
+                                    <input type="number" id="est-time" min="1" max="180" value="60" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                                </div>
+
+                                <div style="background: var(--bg-alt); padding: 1rem; border-radius: 5px; text-align: center;">
+                                    <span style="font-size: 0.9rem; color: var(--text-muted);">Total Exam Time:</span>
+                                    <div id="mockboard-time-display" style="font-size: 1.5rem; font-weight: 700; color: var(--accent); margin-top: 0.5rem;">240 minutes</div>
+                                </div>
+                            </div>
+
+                            <div style="display: flex; justify-content: flex-end; gap: 1rem;">
+                                <button id="cancel-time-btn" class="btn btn-secondary">Cancel</button>
+                                <button id="confirm-time-btn" class="btn btn-success">Start Exam</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="quiz-start-screen" class="exam-card text-center">
+                        <div class="exam-badge">Proctored Simulation</div>
+                        <h3>Choose Examination Type</h3>
+                        <p>Select the type of assessment you want to take.</p>
+                        <div class="start-actions" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; max-width: 700px; margin: 2rem auto 0;">
+                            <div class="card hover-glow" style="cursor: pointer; padding: 2rem; text-align: center; transition: all 0.3s;" id="practice-quiz-card">
+                                <div class="card-icon" style="font-size: 2.5rem; margin-bottom: 1rem;">📝</div>
+                                <h4 style="margin: 1rem 0 0.5rem; color: var(--text-main);">Practice Quiz</h4>
+                                <p style="font-size: 0.9rem; color: var(--text-muted);">Select a course and practice with flexible timing.</p>
+                            </div>
+                            <div class="card hover-glow" style="cursor: pointer; padding: 2rem; text-align: center; transition: all 0.3s;" id="mock-board-card">
+                                <div class="card-icon" style="font-size: 2.5rem; margin-bottom: 1rem;">🎯</div>
+                                <h4 style="margin: 1rem 0 0.5rem; color: var(--text-main);">Mock Board Exam</h4>
+                                <p style="font-size: 0.9rem; color: var(--text-muted);">Simulate real board exam with 4 subjects.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="quiz-container" class="exam-interface hidden">
+                        <div class="exam-header">
+                            <div class="exam-title">
+                                <span class="pulse-dot"></span> 
+                                Active Session
+                            </div>
+                            <div class="exam-timer">Time Remaining: <span id="timer">05:00</span></div>
+                        </div>
+                        <div class="exam-body">
+                            <div class="exam-main">
+                                <div class="question-header">
+                                    <span id="question-counter" class="q-number">Question 1 of 5</span>
+                                    <span id="subject-badge" class="subject-badge">Mathemetics</span>
+                                </div>
+                                <div class="exam-content-wrapper">
+                                    <div class="exam-content-scrollable">
+                                        <div id="question-text" class="question">Loading...</div>
+                                    </div>
+                                    <div id="options-container" class="exam-options">
+                                        <!-- Choices dynamically injected -->
+                                    </div>
+                                </div>
+                                <div class="exam-actions">
+                                    <button id="prev-btn" class="btn btn-secondary">← Previous</button>
+                                    <button id="next-btn" class="btn btn-secondary">Next →</button>
+                                    <button id="submit-exam-btn" class="btn btn-success hidden">Finish Section</button>
+                                </div>
+                            </div>
+                            <div class="exam-sidebar">
+                                <h4>Navigator Grid</h4>
+                                <div id="question-nav" class="nav-grid">
+                                    <!-- Nav buttons dynamically injected -->
+                                </div>
+                                <div class="nav-legend">
+                                    <div><span class="box current"></span> Current</div>
+                                    <div><span class="box answered"></span> Answered</div>
+                                    <div><span class="box pending"></span> Pending</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Custom Course Creation Modal -->
+        <div id="course-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Create New Course</h3>
+                <p class="text-muted" style="margin-bottom: 1.5rem; font-size: 0.95rem;">Enter a name for the new course (e.g., 'Advanced Algebra').</p>
+                <input type="text" id="course-name-input" class="modal-input" placeholder="Course Name" autocomplete="off" />
+                <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 1rem;">
+                    <button id="cancel-course-btn" class="btn btn-secondary">Cancel</button>
+                    <button id="save-course-btn" class="btn btn-primary">Create Course</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Course Name Modal -->
+        <div id="edit-course-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Edit Course Name</h3>
+                <p class="text-muted" style="margin-bottom: 1.5rem; font-size: 0.95rem;">Update the course name.</p>
+                <input type="text" id="edit-course-input" class="modal-input" placeholder="Course Name" autocomplete="off" />
+                <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 1rem;">
+                    <button id="cancel-edit-course-btn" class="btn btn-secondary">Cancel</button>
+                    <button id="save-edit-course-btn" class="btn btn-primary">Save Changes</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Delete Course Confirmation Modal -->
+        <div id="delete-course-modal" class="modal-overlay hidden">
+            <div class="modal-content">
+                <h3 style="font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-main);">Delete Course?</h3>
+                <p class="text-muted" style="margin-bottom: 1.5rem; font-size: 0.95rem;">Are you sure you want to delete "<span id="delete-course-name" style="font-weight: 600; color: var(--error);"></span>"? This action cannot be undone.</p>
+                <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 1rem;">
+                    <button id="cancel-delete-course-btn" class="btn btn-secondary">Cancel</button>
+                    <button id="confirm-delete-course-btn" class="btn btn-primary" style="background: var(--error); border-color: var(--error);">Delete Course</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROGRESS & TIPS PAGE -->
+        <div id="progress" class="page-section">
+            <section class="section bg-alt">
+                <div class="container">
+                    <h2 class="section-title">Analytics Engine</h2>
+                    <div class="progress-card glow-card">
+                        <div class="stats-row">
+                            <div class="stat">
+                                <span id="quizzes-completed" class="stat-number">0</span>
+                                <span class="stat-label">Deployments</span>
+                            </div>
+                            <div class="stat">
+                                <span id="average-score" class="stat-number">0<span>%</span></span>
+                                <span class="stat-label">Success Rate</span>
+                            </div>
+                        </div>
+                        <div class="progress-bar-container">
+                            <div id="progress-bar" class="progress-fill" style="width: 0%;"></div>
+                        </div>
+                        <p class="progress-text text-muted">Averaging 70% or higher is indicative of board-exam readiness.</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" style="padding-top: 2rem;">
+                <div class="container">
+                    <h2 class="section-title" style="margin-bottom: 2rem;">Performance Trends</h2>
+                    <div class="cards-grid" style="grid-template-columns: 1fr; margin-bottom: 2rem;">
+                        <div class="card" style="padding: 2rem; border: 1px solid var(--border);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                                <h3 style="color: var(--text-main); margin: 0;">Score Progression Over Time</h3>
+                                <div style="display: flex; gap: 0.75rem;">
+                                    <button id="trend-filter-all" class="btn btn-small-trend active" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; border: 1px solid var(--primary); background: var(--primary); color: white; border-radius: 4px; cursor: pointer;">All</button>
+                                    <button id="trend-filter-practice" class="btn btn-small-trend" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; border: 1px solid var(--border); background: transparent; color: var(--text-main); border-radius: 4px; cursor: pointer;">Practice</button>
+                                    <button id="trend-filter-board" class="btn btn-small-trend" style="padding: 0.4rem 0.8rem; font-size: 0.85rem; border: 1px solid var(--border); background: transparent; color: var(--text-main); border-radius: 4px; cursor: pointer;">Mock Board</button>
+                                </div>
+                            </div>
+                            <div style="position: relative; height: 350px;">
+                                <canvas id="performanceTrendChart"></canvas>
+                            </div>
+                            <p class="text-muted" style="margin-top: 1rem; font-size: 0.9rem; text-align: center;">Green zone (≥70%) indicates board readiness. Track your improvement across all attempts.</p>
+                        </div>
+                    </div>
+
+                    <div class="cards-grid" style="grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                        <div class="card" style="padding: 2rem; border: 1px solid var(--border);">
+                            <h3 style="color: var(--text-main); margin: 0 0 1.5rem 0;">Subject Performance (Mock Board)</h3>
+                            <div style="position: relative; height: 280px;">
+                                <canvas id="subjectPerformanceChart"></canvas>
+                            </div>
+                            <p class="text-muted" style="margin-top: 1rem; font-size: 0.9rem; text-align: center;">Average scores across all subjects from mock board exams.</p>
+                        </div>
+                        <div class="card" style="padding: 2rem; border: 1px solid var(--border);">
+                            <h3 style="color: var(--text-main); margin: 0 0 1.5rem 0;">Practice vs Board Comparison</h3>
+                            <div style="position: relative; height: 280px;">
+                                <canvas id="examTypeComparisonChart"></canvas>
+                            </div>
+                            <p class="text-muted" style="margin-top: 1rem; font-size: 0.9rem; text-align: center;">Compare average scores between practice quizzes and mock board exams.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section" style="padding-top: 2rem;">
+                <div class="container">
+                    <h2 class="section-title" style="margin-bottom: 2rem;">Licensure Strategies</h2>
+                    <div class="tips-grid">
+                        <div class="tip-card">
+                            <div class="tip-number">01</div>
+                            <h4>Simulate Real Conditions</h4>
+                            <p>Disable notifications and use a standardized calculator to build muscle memory before the actual date.</p>
+                        </div>
+                        <div class="tip-card">
+                            <div class="tip-number">02</div>
+                            <h4>Isolate Weak Concepts</h4>
+                            <p>Shift study periods toward failed quiz categories rather than comfortable fallback subjects.</p>
+                        </div>
+                        <div class="tip-card">
+                            <div class="tip-number">03</div>
+                            <h4>Consistent Scheduling</h4>
+                            <p>Spaced repetition outpaces cramming. Maintain small, daily interactions with formulas and physics.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="container">
+                    <h2 class="section-title" style="margin-bottom: 2rem;">Exam History</h2>
+                    <div id="exam-history-container" style="background: var(--card-bg); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden;">
+                        <div style="max-height: 600px; overflow-y: auto;">
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="background: var(--bg-alt); border-bottom: 1px solid var(--border);">
+                                        <th style="padding: 1rem; text-align: left; font-weight: 600; color: var(--text-main);">Date</th>
+                                        <th style="padding: 1rem; text-align: left; font-weight: 600; color: var(--text-main);">Type</th>
+                                        <th style="padding: 1rem; text-align: left; font-weight: 600; color: var(--text-main);">Score</th>
+                                        <th style="padding: 1rem; text-align: center; font-weight: 600; color: var(--text-main);">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="exam-history-list">
+                                    <!-- Exam history populated by JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="exam-history-empty" class="text-muted" style="padding: 2rem; text-align: center; border-top: 1px solid var(--border);">
+                            No exam attempts yet. Start practicing to build your history!
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- PROFILE PAGE -->
+        <div id="profile" class="page-section">
+            <section class="section bg-alt">
+                <div class="container">
+                    <h2 class="section-title">User Profile</h2>
+                    <div class="cards-grid" style="grid-template-columns: 1fr;">
+                        <div class="card" style="padding: 2rem; border: 1px solid var(--border);">
+                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+                                <div>
+                                    <h3 style="color: var(--text-main); margin-bottom: 1.5rem;">Account Information</h3>
+                                    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                                        <div>
+                                            <label style="display: block; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 0.25rem;">Full Name</label>
+                                            <input type="text" id="profile-name" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                                        </div>
+                                        <div>
+                                            <label style="display: block; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 0.25rem;">Email</label>
+                                            <input type="email" id="profile-email" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                                        </div>
+                                        <div>
+                                            <label style="display: block; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 0.25rem;">Member Since</label>
+                                            <div id="profile-member-since" style="padding: 0.75rem; color: var(--text-main);">January 1, 2024</div>
+                                        </div>
+                                        <button id="profile-save-btn" class="btn btn-primary" style="margin-top: 1rem;">Save Changes</button>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <h3 style="color: var(--text-main); margin-bottom: 1.5rem;">Study Preferences</h3>
+                                    <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                                        <div>
+                                            <label style="display: block; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 0.5rem;">Focus Area</label>
+                                            <select id="profile-focus-area" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                                                <option value="balanced">Balanced Learning</option>
+                                                <option value="math">Mathematics Heavy</option>
+                                                <option value="electronics">Electronics Heavy</option>
+                                                <option value="weak">Focus on Weak Areas</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="display: block; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 0.5rem;">Preferred Difficulty</label>
+                                            <select id="profile-difficulty" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                                                <option value="mixed">Mixed</option>
+                                                <option value="easy">Easy</option>
+                                                <option value="medium">Medium</option>
+                                                <option value="hard">Hard</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label style="display: block; color: var(--text-muted); font-size: 0.85rem; text-transform: uppercase; margin-bottom: 0.5rem;">Daily Goal (minutes)</label>
+                                            <input type="number" id="profile-daily-goal" min="15" max="480" value="60" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem;">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="container">
+                    <h2 class="section-title" style="margin-bottom: 2rem;">Achievements & Badges</h2>
+                    <div id="achievements-grid" class="cards-grid" style="grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));">
+                        <!-- Achievements populated by JS -->
+                    </div>
+                </div>
+            </section>
+
+            <section class="section">
+                <div class="container">
+                    <h2 class="section-title" style="margin-bottom: 2rem;">Stats Overview</h2>
+                    <div class="cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                        <div class="card" style="padding: 1.5rem; text-align: center; border: 1px solid var(--border);">
+                            <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary); margin-bottom: 0.5rem;" id="stats-total-exams">0</div>
+                            <p class="text-muted">Total Exams Taken</p>
+                        </div>
+                        <div class="card" style="padding: 1.5rem; text-align: center; border: 1px solid var(--border);">
+                            <div style="font-size: 2.5rem; font-weight: 800; color: var(--accent); margin-bottom: 0.5rem;" id="stats-avg-score">0%</div>
+                            <p class="text-muted">Average Score</p>
+                        </div>
+                        <div class="card" style="padding: 1.5rem; text-align: center; border: 1px solid var(--border);">
+                            <div style="font-size: 2.5rem; font-weight: 800; color: var(--success); margin-bottom: 0.5rem;" id="stats-best-score">0%</div>
+                            <p class="text-muted">Best Score</p>
+                        </div>
+                        <div class="card" style="padding: 1.5rem; text-align: center; border: 1px solid var(--border);">
+                            <div style="font-size: 2.5rem; font-weight: 800; color: var(--primary); margin-bottom: 0.5rem;" id="stats-streak">0</div>
+                            <p class="text-muted">Day Streak</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <footer style="margin-top: auto; border-top: 1px solid var(--border); padding: 2rem 0; text-align: center;">
+        <div class="container">
+            <a href="#" class="logo nav-item-link" data-target="home">ECE<span>Review.</span></a>
+            <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.9rem;">A premium study architecture designed strictly for Electronics Engineering success.</p>
+        </div>
+    </footer>
+
+    <!-- Firebase SDK (v9+ compat for browser) -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.0/firebase-firestore-compat.js"></script>
+    
+    <script src="script.js"></script>
+</body>
+</html>
