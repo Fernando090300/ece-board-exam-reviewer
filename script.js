@@ -1900,7 +1900,7 @@ if (googleDriveOkBtn) {
         }
         
         if (currentLessonForUpload) {
-            currentLessonForUpload.pdfUrl = `https://drive.google.com/file/d/${fileId}/preview`;
+            currentLessonForUpload.pdfUrl = `https://drive.google.com/uc?id=${fileId}&export=pdf`;
             currentLessonForUpload.pdfId = fileId;
             currentLessonForUpload.pdfName = `PDF from Google Drive`;
             saveDB();
