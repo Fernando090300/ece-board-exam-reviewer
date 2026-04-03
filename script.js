@@ -1853,7 +1853,6 @@ function showMockBoardSettings() {
             subjectsContainer.appendChild(subjectEl);
         });
     });
-    });
     
     // Add event listeners to quantity inputs
     document.querySelectorAll('.mock-board-quantity-input').forEach(input => {
