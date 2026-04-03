@@ -352,6 +352,11 @@ function loadCurrentUser() {
     const sessionUser = JSON.parse(localStorage.getItem('eceCurrentSession'));
     if (sessionUser) {
         currentUser = sessionUser;
+        
+        // Check if this user is an admin
+        isAdmin = sessionUser.email === ADMIN_EMAIL;
+        console.log(`🔐 Admin status on load: ${isAdmin ? '✅ IS ADMIN' : '❌ Regular user'}`);
+        
         // Try to load profile from Firestore/localStorage as fallback
         if (db && firebaseAuth) {
             getUserFromFirestore(sessionUser.id)
