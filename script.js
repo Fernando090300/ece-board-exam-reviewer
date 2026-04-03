@@ -1197,6 +1197,10 @@ function renderCourses() {
         const userCourses = courses.filter(c => !c.isAdmin);
         const adminCourses = courses.filter(c => c.isAdmin);
         
+        // Create main container with two columns
+        const mainContainer = document.createElement('div');
+        mainContainer.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; width: 100%;';
+        
         // Helper function to render course card
         const renderCourseCard = (course, isAdminCourse = false) => {
             const card = document.createElement('div');
@@ -1247,55 +1251,65 @@ function renderCourses() {
             return card;
         };
         
-        // Render User Courses section
+        // LEFT COLUMN: User Courses
+        const leftColumn = document.createElement('div');
+        
+        const userHeader = document.createElement('h3');
+        userHeader.textContent = '📚 Your Courses';
+        userHeader.style.cssText = 'font-size: 0.95rem; font-weight: 600; color: var(--text-main); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.5px;';
+        leftColumn.appendChild(userHeader);
+        
+        const userCoursesContainer = document.createElement('div');
+        userCoursesContainer.style.display = 'flex';
+        userCoursesContainer.style.flexDirection = 'column';
+        userCoursesContainer.style.gap = '1rem';
+        
         if (userCourses.length > 0) {
-            const userSection = document.createElement('div');
-            userSection.style.marginBottom = '2rem';
-            
-            const userHeader = document.createElement('h3');
-            userHeader.textContent = '📚 Your Courses';
-            userHeader.style.cssText = 'font-size: 0.95rem; font-weight: 600; color: var(--text-main); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.5px;';
-            userSection.appendChild(userHeader);
-            
-            const userCoursesContainer = document.createElement('div');
-            userCoursesContainer.style.display = 'flex';
-            userCoursesContainer.style.flexDirection = 'column';
-            userCoursesContainer.style.gap = '1rem';
-            
             userCourses.forEach(course => {
                 userCoursesContainer.appendChild(renderCourseCard(course, false));
             });
-            
-            userSection.appendChild(userCoursesContainer);
-            coursesList.appendChild(userSection);
+        } else {
+            const empty = document.createElement('p');
+            empty.textContent = 'No courses yet. Create one to get started!';
+            empty.style.cssText = 'color: var(--text-muted); font-size: 0.9rem; padding: 2rem 1rem; text-align: center; background: var(--card-bg); border-radius: var(--radius); border: 1px dashed var(--border);';
+            userCoursesContainer.appendChild(empty);
         }
         
-        // Render Admin Courses section
+        leftColumn.appendChild(userCoursesContainer);
+        mainContainer.appendChild(leftColumn);
+        
+        // RIGHT COLUMN: Admin Courses
+        const rightColumn = document.createElement('div');
+        
+        const adminHeader = document.createElement('h3');
+        adminHeader.textContent = '🎓 Assigned Courses';
+        adminHeader.style.cssText = 'font-size: 0.95rem; font-weight: 600; color: var(--accent); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.5px;';
+        rightColumn.appendChild(adminHeader);
+        
+        const adminCoursesContainer = document.createElement('div');
+        adminCoursesContainer.style.display = 'flex';
+        adminCoursesContainer.style.flexDirection = 'column';
+        adminCoursesContainer.style.gap = '1rem';
+        
         if (adminCourses.length > 0) {
-            const adminSection = document.createElement('div');
-            
-            const adminHeader = document.createElement('h3');
-            adminHeader.textContent = '🎓 Assigned Courses';
-            adminHeader.style.cssText = 'font-size: 0.95rem; font-weight: 600; color: var(--accent); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.5px;';
-            adminSection.appendChild(adminHeader);
-            
-            const adminCoursesContainer = document.createElement('div');
-            adminCoursesContainer.style.display = 'flex';
-            adminCoursesContainer.style.flexDirection = 'column';
-            adminCoursesContainer.style.gap = '1rem';
-            adminCoursesContainer.style.opacity = '0.95';
-            
             adminCourses.forEach(course => {
                 const card = renderCourseCard(course, true);
-                // Add subtle styling to indicate read-only
+                // Add styling to indicate read-only
                 card.style.borderLeft = '3px solid var(--accent)';
                 card.style.paddingLeft = '1rem';
                 adminCoursesContainer.appendChild(card);
             });
-            
-            adminSection.appendChild(adminCoursesContainer);
-            coursesList.appendChild(adminSection);
+        } else {
+            const empty = document.createElement('p');
+            empty.textContent = 'No assigned courses yet.';
+            empty.style.cssText = 'color: var(--text-muted); font-size: 0.9rem; padding: 2rem 1rem; text-align: center; background: var(--card-bg); border-radius: var(--radius); border: 1px dashed var(--border);';
+            adminCoursesContainer.appendChild(empty);
         }
+        
+        rightColumn.appendChild(adminCoursesContainer);
+        mainContainer.appendChild(rightColumn);
+        
+        coursesList.appendChild(mainContainer);
     }
 }
 
