@@ -1089,6 +1089,10 @@ const pdfViewerModal = document.getElementById('pdf-viewer-modal');
 const pdfViewerIframe = document.getElementById('pdf-viewer-iframe');
 const pdfViewerTitle = document.getElementById('pdf-viewer-title');
 const closePdfViewerBtn = document.getElementById('close-pdf-viewer');
+const googleDriveModal = document.getElementById('google-drive-modal');
+const googleDriveFileIdInput = document.getElementById('google-drive-file-id-input');
+const googleDriveOkBtn = document.getElementById('google-drive-ok-btn');
+const googleDriveCancelBtn = document.getElementById('google-drive-cancel-btn');
 
 // 1. Navigation Flow within Studio
 // Removed old subject card click listener - now only Questions/Lessons buttons are clickable
@@ -1780,22 +1784,9 @@ let currentLessonForUpload = null;
 
 function uploadPDF(lesson) {
     currentLessonForUpload = lesson;
-    
-    // Simple approach: Prompt user for Google Drive file ID
-    const fileId = prompt('Paste your Google Drive PDF file ID:\n\n(Find it in the URL: https://drive.google.com/file/d/FILE_ID/view)');
-    
-    if (fileId && fileId.trim()) {
-        currentLessonForUpload.pdfUrl = `https://drive.google.com/uc?id=${fileId.trim()}&export=download`;
-        currentLessonForUpload.pdfId = fileId.trim();
-        currentLessonForUpload.pdfName = `PDF from Google Drive`;
-        saveDB();
-        renderLessons(activeSubject);
-        showNotification('PDF linked successfully', 'success', 2000);
-        currentLessonForUpload = null;
-    } else {
-        showNotification('File ID not provided', 'warning', 2000);
-        currentLessonForUpload = null;
-    }
+    googleDriveFileIdInput.value = '';
+    googleDriveModal.classList.remove('hidden');
+    setTimeout(() => googleDriveFileIdInput.focus(), 100);
 }
 
 function viewPDF(lesson) {
@@ -1905,6 +1896,57 @@ if (pdfViewerModal) {
         if (e.target === pdfViewerModal) {
             pdfViewerModal.classList.add('hidden');
             pdfViewerIframe.src = '';
+        }
+    });
+}
+
+// Google Drive Modal Listeners
+if (googleDriveOkBtn) {
+    googleDriveOkBtn.addEventListener('click', () => {
+        const fileId = googleDriveFileIdInput.value.trim();
+        
+        if (!fileId) {
+            showNotification('Please enter a file ID', 'warning', 2000);
+            return;
+        }
+        
+        if (currentLessonForUpload) {
+            currentLessonForUpload.pdfUrl = `https://drive.google.com/uc?id=${fileId}&export=download`;
+            currentLessonForUpload.pdfId = fileId;
+            currentLessonForUpload.pdfName = `PDF from Google Drive`;
+            saveDB();
+            renderLessons(activeSubject);
+            googleDriveModal.classList.add('hidden');
+            showNotification('PDF linked successfully', 'success', 2000);
+            currentLessonForUpload = null;
+        }
+    });
+}
+
+if (googleDriveCancelBtn) {
+    googleDriveCancelBtn.addEventListener('click', () => {
+        googleDriveModal.classList.add('hidden');
+        googleDriveFileIdInput.value = '';
+        currentLessonForUpload = null;
+    });
+}
+
+// Allow Enter key to submit Google Drive file ID
+if (googleDriveFileIdInput) {
+    googleDriveFileIdInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            googleDriveOkBtn.click();
+        }
+    });
+}
+
+// Close modal when clicking outside
+if (googleDriveModal) {
+    googleDriveModal.addEventListener('click', (e) => {
+        if (e.target === googleDriveModal) {
+            googleDriveModal.classList.add('hidden');
+            googleDriveFileIdInput.value = '';
+            currentLessonForUpload = null;
         }
     });
 }
