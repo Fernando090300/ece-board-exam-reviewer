@@ -1248,7 +1248,7 @@ function renderCourses() {
                 display: inline-block;
                 margin-top: 0.75rem;
                 padding: 0.5rem 1rem;
-                background: ${isAdminCourse ? 'rgba(255,165,0,0.15)' : 'rgba(100,150,255,0.15)'};
+                background: ${isAdminCourse ? 'rgba(120,120,120,0.2)' : 'rgba(100,150,255,0.15)'};
                 color: ${isAdminCourse ? 'var(--accent)' : 'var(--primary)'};
                 border-radius: 0.75rem;
                 font-size: 0.9rem;
