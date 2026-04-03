@@ -1192,121 +1192,42 @@ function renderCourses() {
         coursesEmpty.classList.remove('hidden');
     } else {
         coursesEmpty.classList.add('hidden');
-        
-        // Separate courses into user's own and admin courses
-        const userCourses = courses.filter(c => !c.isAdmin);
-        const adminCourses = courses.filter(c => c.isAdmin);
-        
-        // Create main container with two columns
-        const mainContainer = document.createElement('div');
-        mainContainer.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; width: 100%; max-width: 100%; align-items: start;';
-        
-        // Helper function to render course card
-        const renderCourseCard = (course, isAdminCourse = false) => {
+        courses.forEach(course => {
             const card = document.createElement('div');
             card.className = 'course-card';
-            card.style.cssText = `
-                display: flex;
-                flex-direction: column;
-                justify-content: space-between;
-                align-items: flex-start;
-                padding: 1.5rem;
-                min-height: 200px;
-                height: 100%;
-                background: linear-gradient(135deg, var(--card-bg) 0%, rgba(255,165,0,0.05) 100%);
-                border: 2px solid var(--border);
-                border-radius: 15px;
-                cursor: pointer;
-                transition: all 0.3s ease;
-                position: relative;
+            card.style.display = 'flex';
+            card.style.justifyContent = 'space-between';
+            card.style.alignItems = 'flex-start';
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.style.flex = '1';
+            contentDiv.style.cursor = 'pointer';
+            const adminBadge = course.isAdmin ? ' <span style="font-size:0.75rem; color:var(--primary); margin-left:0.5rem;">[Admin]</span>' : '';
+            contentDiv.innerHTML = `
+                <div class="course-card-title">${course.title}${adminBadge}</div>
+                <div class="course-card-meta">${course.questions.length} Questions</div>
             `;
+            contentDiv.onclick = () => openCourseStudio(course);
             
-            card.onmouseenter = () => {
-                card.style.borderColor = isAdminCourse ? 'var(--accent)' : 'var(--primary)';
-                card.style.transform = 'translateY(-2px)';
-                card.style.boxShadow = `0 8px 16px rgba(${isAdminCourse ? '255,165,0' : '100,150,255'},0.2)`;
-            };
-            
-            card.onmouseleave = () => {
-                card.style.borderColor = 'var(--border)';
-                card.style.transform = 'translateY(0)';
-                card.style.boxShadow = 'none';
-            };
-            
-            // Header section with title
-            const headerDiv = document.createElement('div');
-            headerDiv.style.cssText = 'width: 100%; margin-bottom: 1rem;';
-            
-            const titleDiv = document.createElement('h4');
-            titleDiv.textContent = course.title;
-            titleDiv.style.cssText = 'font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin: 0; word-break: break-word; line-height: 1.2;';
-            headerDiv.appendChild(titleDiv);
-            
-            // Question count badge
-            const badgeDiv = document.createElement('div');
-            badgeDiv.style.cssText = `
-                display: inline-block;
-                margin-top: 0.75rem;
-                padding: 0.5rem 1rem;
-                background: ${isAdminCourse ? 'rgba(255,165,0,0.15)' : 'rgba(100,150,255,0.15)'};
-                color: ${isAdminCourse ? 'var(--accent)' : 'var(--primary)'};
-                border-radius: 0.75rem;
-                font-size: 0.9rem;
-                font-weight: 700;
-            `;
-            badgeDiv.textContent = `${course.questions.length} Question${course.questions.length !== 1 ? 's' : ''}`;
-            headerDiv.appendChild(badgeDiv);
-            
-            card.appendChild(headerDiv);
-            
-            // Spacer
-            const spacer = document.createElement('div');
-            spacer.style.flex = '1';
-            card.appendChild(spacer);
-            
-            // Action buttons
             const actionDiv = document.createElement('div');
-            actionDiv.style.cssText = 'display: flex; gap: 0.8rem; width: 100%;';
+            actionDiv.style.display = 'flex';
+            actionDiv.style.gap = '0.5rem';
             
-            // Only show edit/delete buttons for user's own courses
-            if (!isAdminCourse) {
+            // Only show edit/delete buttons for non-admin courses (user's own courses)
+            if (!course.isAdmin) {
                 const editBtn = document.createElement('button');
-                editBtn.innerHTML = '✏️ Edit';
-                editBtn.style.cssText = `
-                    flex: 1;
-                    padding: 0.6rem 1rem;
-                    background: var(--primary);
-                    color: white;
-                    border: none;
-                    border-radius: var(--radius);
-                    cursor: pointer;
-                    font-weight: 700;
-                    font-size: 0.9rem;
-                    transition: all 0.2s;
-                `;
-                editBtn.onmouseover = () => editBtn.style.opacity = '0.85';
-                editBtn.onmouseout = () => editBtn.style.opacity = '1';
+                editBtn.innerHTML = '✏️';
+                editBtn.style.cssText = 'background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: opacity 0.2s;';
+                editBtn.title = 'Edit course name';
                 editBtn.onclick = (e) => {
                     e.stopPropagation();
                     editCourseName(course);
                 };
                 
                 const deleteBtn = document.createElement('button');
-                deleteBtn.innerHTML = '🗑️ Delete';
-                deleteBtn.style.cssText = `
-                    flex: 1;
-                    padding: 0.6rem 1rem;
-                    background: var(--error);
-                    color: white;
-                    border: none;
-                    border-radius: var(--radius);
-                    cursor: pointer;
-                    font-weight: 700;
-                    font-size: 0.9rem;
-                    transition: all 0.2s;
-                `;
-                deleteBtn.onmouseover = () => deleteBtn.style.opacity = '0.85';
-                deleteBtn.onmouseout = () => deleteBtn.style.opacity = '1';
+                deleteBtn.innerHTML = '🗑️';
+                deleteBtn.style.cssText = 'background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: opacity 0.2s; color: var(--error);';
+                deleteBtn.title = 'Delete course';
                 deleteBtn.onclick = (e) => {
                     e.stopPropagation();
                     deleteCourse(course);
@@ -1314,94 +1235,12 @@ function renderCourses() {
                 
                 actionDiv.appendChild(editBtn);
                 actionDiv.appendChild(deleteBtn);
-            } else {
-                const openBtn = document.createElement('button');
-                openBtn.innerHTML = '📖 Open';
-                openBtn.style.cssText = `
-                    width: 100%;
-                    padding: 0.6rem 1rem;
-                    background: var(--accent);
-                    color: white;
-                    border: none;
-                    border-radius: var(--radius);
-                    cursor: pointer;
-                    font-weight: 700;
-                    font-size: 0.9rem;
-                    transition: all 0.2s;
-                `;
-                openBtn.onmouseover = () => openBtn.style.opacity = '0.85';
-                openBtn.onmouseout = () => openBtn.style.opacity = '1';
-                openBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    openCourseStudio(course);
-                };
-                actionDiv.appendChild(openBtn);
             }
             
+            card.appendChild(contentDiv);
             card.appendChild(actionDiv);
-            
-            // Click anywhere on card to open
-            card.addEventListener('click', (e) => {
-                if (!e.target.closest('button')) {
-                    openCourseStudio(course);
-                }
-            });
-            
-            return card;
-        };
-        
-        // LEFT COLUMN: User Courses
-        const leftColumn = document.createElement('div');
-        
-        const userHeader = document.createElement('h3');
-        userHeader.textContent = '📚 Your Courses';
-        userHeader.style.cssText = 'font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.5px;';
-        leftColumn.appendChild(userHeader);
-        
-        const userCoursesContainer = document.createElement('div');
-        userCoursesContainer.style.cssText = 'display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: stretch;';
-        
-        if (userCourses.length > 0) {
-            userCourses.forEach(course => {
-                userCoursesContainer.appendChild(renderCourseCard(course, false));
-            });
-        } else {
-            const empty = document.createElement('p');
-            empty.textContent = '📝 No courses yet. Create one to get started!';
-            empty.style.cssText = 'color: var(--text-muted); font-size: 0.95rem; padding: 2rem 1rem; text-align: center; background: var(--card-bg); border-radius: var(--radius); border: 2px dashed var(--border);';
-            userCoursesContainer.appendChild(empty);
-        }
-        
-        leftColumn.appendChild(userCoursesContainer);
-        mainContainer.appendChild(leftColumn);
-        
-        // RIGHT COLUMN: Admin Courses
-        const rightColumn = document.createElement('div');
-        
-        const adminHeader = document.createElement('h3');
-        adminHeader.textContent = '🎓 Assigned Courses';
-        adminHeader.style.cssText = 'font-size: 1.1rem; font-weight: 700; color: var(--accent); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.5px;';
-        rightColumn.appendChild(adminHeader);
-        
-        const adminCoursesContainer = document.createElement('div');
-        adminCoursesContainer.style.cssText = 'display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: stretch;';
-        
-        if (adminCourses.length > 0) {
-            adminCourses.forEach(course => {
-                const card = renderCourseCard(course, true);
-                adminCoursesContainer.appendChild(card);
-            });
-        } else {
-            const empty = document.createElement('p');
-            empty.textContent = '🎯 No assigned courses yet.';
-            empty.style.cssText = 'color: var(--text-muted); font-size: 0.95rem; padding: 2rem 1rem; text-align: center; background: var(--card-bg); border-radius: var(--radius); border: 2px dashed var(--border);';
-            adminCoursesContainer.appendChild(empty);
-        }
-        
-        rightColumn.appendChild(adminCoursesContainer);
-        mainContainer.appendChild(rightColumn);
-        
-        coursesList.appendChild(mainContainer);
+            coursesList.appendChild(card);
+        });
     }
 }
 
@@ -2062,55 +1901,69 @@ function updateMockBoardTotal() {
     document.getElementById('mock-board-total-count').textContent = total;
 }
 
-// Get accessible questions: user's own + admin's public questions + admin's assigned private questions
+// Get accessible questions: user's own + admin's public questions
 async function getAccessibleQuestions() {
     // Start with user's own questions
     const allQuestions = JSON.parse(JSON.stringify(eceDB)); // Deep copy
     
-    // If logged in, also fetch admin's public AND assigned questions from Firebase
+    // If logged in, also fetch admin's public questions from Firebase
     if (currentUser && db) {
         try {
+            console.log('🔍 getAccessibleQuestions: Looking for admins...');
             const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
+            console.log('🔍 getAccessibleQuestions: Found', adminsSnapshot.docs.length, 'admins');
+            console.log('📋 Admin docs:', adminsSnapshot.docs.map(d => ({ id: d.id, email: d.data().email, isAdmin: d.data().isAdmin })));
             
             for (const adminDoc of adminsSnapshot.docs) {
                 const adminId = adminDoc.id;
+                const adminEmail = adminDoc.data().email;
+                console.log('👤 getAccessibleQuestions: Processing admin', { adminId, adminEmail });
+                
                 const adminExamDataSnap = await db.collection('examData').doc(adminId).get();
+                console.log('📂 getAccessibleQuestions: Admin examData exists?', adminExamDataSnap.exists);
                 
                 if (adminExamDataSnap.exists) {
                     const adminData = adminExamDataSnap.data();
-                    const currentUserEmail = (currentUser.email || '').toLowerCase();
+                    console.log('📚 getAccessibleQuestions: Admin data structure:', {
+                        subjects: Object.keys(adminData),
+                        totalCourses: Object.values(adminData).reduce((sum, s) => sum + (s.courses?.length || 0), 0)
+                    });
                     
-                    // Merge admin's public AND assigned private courses/questions into user's eceDB
+                    // Merge admin's public courses/questions into user's eceDB
                     for (const subject in adminData) {
                         if (!allQuestions[subject]) {
                             allQuestions[subject] = { courses: [] };
                         }
                         
                         for (const adminCourse of adminData[subject].courses || []) {
-                            // Filter for questions that are:
-                            // 1. Public (everyone sees them)
-                            // 2. Private but assigned to this user (only assigned users see them)
-                            const accessibleQuestions = (adminCourse.questions || []).filter(q => {
-                                const isPublic = q.visibility === 'public' || !q.visibility;
-                                const isAssignedToUser = q.assignedTo && Array.isArray(q.assignedTo) && 
-                                                       q.assignedTo.some(email => email.toLowerCase() === currentUserEmail);
-                                return isPublic || isAssignedToUser;
-                            });
+                            console.log(`🔄 getAccessibleQuestions: Course "${adminCourse.title}" has ${(adminCourse.questions || []).length} questions`);
                             
-                            if (accessibleQuestions.length > 0) {
+                            // Filter for only public questions
+                            const publicQuestions = (adminCourse.questions || []).filter(q => 
+                                q.visibility === 'public' || !q.visibility
+                            );
+                            
+                            console.log(`   📊 ${publicQuestions.length} are public`);
+                            
+                            if (publicQuestions.length > 0) {
                                 // Check if course already exists in user's data
                                 const existingCourse = allQuestions[subject].courses.find(c => c.id === adminCourse.id);
                                 if (!existingCourse) {
-                                    // Add admin's course with accessible questions
+                                    console.log(`   ✅ Adding "${adminCourse.title}"`);
+                                    // Add admin's course with only public questions
                                     allQuestions[subject].courses.push({
                                         ...adminCourse,
-                                        questions: accessibleQuestions,
+                                        questions: publicQuestions,
                                         isAdmin: true
                                     });
+                                } else {
+                                    console.log(`   ⏭️ "${adminCourse.title}" already exists`);
                                 }
                             }
                         }
                     }
+                } else {
+                    console.log('   ⚠️ No examData in Firebase for this admin');
                 }
             }
         } catch (error) {
@@ -3919,28 +3772,12 @@ function showManageAccessModal() {
     subjectFilter.onchange = updateCourses;
     updateCourses();
     
-    // Populate users - textarea for email input
+    // Populate users - simple email input
     const usersList = document.getElementById('admin-access-users-list');
-    usersList.innerHTML = '<textarea id="admin-user-emails" placeholder="Enter email addresses (one per line)" style="width:100%; padding:0.75rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-color); color:var(--text-main); min-height:150px; font-family:monospace; resize: vertical;"></textarea>';
+    usersList.innerHTML = '<input type="text" id="admin-user-emails" placeholder="Enter email addresses (one per line)" style="width:100%; padding:0.75rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-color); color:var(--text-main); min-height:150px; font-family:monospace;">';
     
-    // Track selected users for display
-    const userEmailsInput = document.getElementById('admin-user-emails');
-    userEmailsInput.addEventListener('input', () => {
-        const emails = userEmailsInput.value.split('\n').map(e => e.trim()).filter(e => e);
-        document.getElementById('admin-access-selected-users').textContent = emails.length;
-    });
-    
-    // Save handler - remove old listeners first to avoid duplicates
-    const saveBtn = document.getElementById('admin-manage-access-save-btn');
-    const cancelBtn = document.getElementById('admin-manage-access-cancel-btn');
-    
-    // Clone and replace to remove old event listeners
-    const newSaveBtn = saveBtn.cloneNode(true);
-    const newCancelBtn = cancelBtn.cloneNode(true);
-    saveBtn.parentNode.replaceChild(newSaveBtn, saveBtn);
-    cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
-    
-    newSaveBtn.onclick = async () => {
+    // Save handler
+    document.getElementById('admin-manage-access-save-btn').onclick = async () => {
         if (selectedCourses.size === 0) {
             showNotification('Please select at least one course', 'error');
             return;
@@ -3956,13 +3793,10 @@ function showManageAccessModal() {
         
         // Assign all questions in selected courses to the users
         let questionsAssigned = 0;
-        let coursesFound = 0;
-        
         selectedCourses.forEach(courseId => {
             for (const subject in eceDB) {
                 const course = eceDB[subject].courses.find(c => c.id === courseId);
                 if (course) {
-                    coursesFound++;
                     for (const q of course.questions || []) {
                         q.visibility = 'private';
                         q.assignedTo = userEmails;
@@ -3972,28 +3806,17 @@ function showManageAccessModal() {
             }
         });
         
-        if (questionsAssigned === 0) {
-            showNotification('No questions found in selected courses', 'error');
-            return;
+        saveExamData(eceDB);
+        if (currentUser) {
+            await saveUserDataToFirestore(currentUser.id, eceDB);
         }
-        
-        try {
-            saveExamData(eceDB);
-            
-            if (currentUser) {
-                await saveUserDataToFirestore(currentUser.id, eceDB);
-            }
-            
-            showNotification(`✅ ${questionsAssigned} question(s) in ${coursesFound} course(s) assigned to ${userEmails.length} user(s)`, 'success');
-            modal.classList.add('hidden');
-            selectedCourses.clear();
-            renderAdminDashboard();
-        } catch (error) {
-            showNotification('Error during assignment: ' + error.message, 'error');
-        }
+        showNotification(`${questionsAssigned} question(s) in ${selectedCourses.size} course(s) assigned to ${userEmails.length} user(s)`, 'success');
+        modal.classList.add('hidden');
+        selectedCourses.clear();
+        renderAdminDashboard();
     };
     
-    newCancelBtn.onclick = () => {
+    document.getElementById('admin-manage-access-cancel-btn').onclick = () => {
         modal.classList.add('hidden');
     };
 }
@@ -4058,46 +3881,68 @@ document.addEventListener('DOMContentLoaded', async () => {
                 try {
                     const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
                     console.log('🔍 Found admins with isAdmin=true:', adminsSnapshot.docs.length);
+                    console.log('📋 All admin docs found:', adminsSnapshot.docs.map(d => ({ id: d.id, email: d.data().email, isAdmin: d.data().isAdmin })));
                     
                     for (const adminDoc of adminsSnapshot.docs) {
                         const adminId = adminDoc.id;
+                        const adminEmail = adminDoc.data().email;
+                        console.log('👤 Checking admin:', { adminId, adminEmail });
+                        
                         const adminExamDataSnap = await db.collection('examData').doc(adminId).get();
+                        console.log('📂 Admin examData exists?', adminExamDataSnap.exists, 'for', adminId);
                         
                         if (adminExamDataSnap.exists) {
                             const adminData = adminExamDataSnap.data();
-                            const currentUserEmail = (currentUser.email || '').toLowerCase();
+                            console.log('📚 Admin courses structure:', {
+                                subjects: Object.keys(adminData),
+                                coursesBySubject: Object.entries(adminData).map(([subj, data]) => ({
+                                    subject: subj,
+                                    courseCount: (data.courses || []).length,
+                                    courseNames: (data.courses || []).map(c => c.title)
+                                }))
+                            });
                             
-                            // Merge admin's public AND assigned private courses/questions into user's eceDB
+                            // Merge admin's public courses/questions into user's eceDB
                             for (const subject in adminData) {
                                 if (!eceDB[subject]) {
                                     eceDB[subject] = { courses: [] };
                                 }
                                 
                                 for (const adminCourse of adminData[subject].courses || []) {
-                                    // Filter for questions that are:
-                                    // 1. Public (everyone sees them)
-                                    // 2. Private but assigned to this user (only assigned users see them)
-                                    const accessibleQuestions = (adminCourse.questions || []).filter(q => {
+                                    console.log(`🔄 Processing admin course "${adminCourse.title}" in ${subject}, total questions:`, (adminCourse.questions || []).length);
+                                    
+                                    // Filter for only public questions
+                                    const publicQuestions = (adminCourse.questions || []).filter(q => {
                                         const isPublic = q.visibility === 'public' || !q.visibility;
-                                        const isAssignedToUser = q.assignedTo && Array.isArray(q.assignedTo) && 
-                                                               q.assignedTo.some(email => email.toLowerCase() === currentUserEmail);
-                                        return isPublic || isAssignedToUser;
+                                        if (!isPublic) {
+                                            console.log(`   ❌ Filtered out question "${q.question?.substring(0, 50)}" - visibility: ${q.visibility}`);
+                                        }
+                                        return isPublic;
                                     });
                                     
-                                    if (accessibleQuestions.length > 0) {
+                                    console.log(`   📊 Public questions in "${adminCourse.title}":`, publicQuestions.length);
+                                    
+                                    if (publicQuestions.length > 0) {
                                         // Check if course already exists in user's data
                                         const existingCourse = eceDB[subject].courses.find(c => c.id === adminCourse.id);
                                         if (!existingCourse) {
-                                            // Add admin's course with accessible questions
+                                            console.log(`   ✅ Adding admin course "${adminCourse.title}" with ${publicQuestions.length} public questions`);
+                                            // Add admin's course with only public questions
                                             eceDB[subject].courses.push({
                                                 ...adminCourse,
-                                                questions: accessibleQuestions,
+                                                questions: publicQuestions,
                                                 isAdmin: true
                                             });
+                                        } else {
+                                            console.log(`   ⏭️ Course "${adminCourse.title}" already exists in user's data, skipping`);
                                         }
+                                    } else {
+                                        console.log(`   ⚠️ No public questions in "${adminCourse.title}", not adding`);
                                     }
                                 }
                             }
+                        } else {
+                            console.log(`   ⚠️ No examData found in Firebase for admin ${adminId} (${adminEmail})`);
                         }
                     }
                     console.log('✅ Admin public courses merged into eceDB');
