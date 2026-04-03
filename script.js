@@ -2415,7 +2415,10 @@ function takeQuizForLesson(lesson, subject) {
     }
     
     // Set up exam mode for lesson quiz
-    currentLessonQuiz = lesson;
+    currentLessonQuiz = {
+        ...lesson,
+        subject: subject || lesson.subject || activeSubject || null
+    };
     examMode = 'lesson';
     
     // Set questions from lesson
@@ -4198,6 +4201,8 @@ function finalizeExam() {
         
         // Return to lessons button handler
         document.getElementById('return-to-lessons-btn').addEventListener('click', () => {
+            const returnSubject = currentLessonQuiz?.subject || activeSubject || null;
+
             // Reset exam state
             examMode = 'practice';
             currentLessonQuiz = null;
@@ -4205,8 +4210,15 @@ function finalizeExam() {
             userAnswers = [];
             currentQuestionIndex = 0;
             
-            // Navigate back to lessons
-            document.querySelector('[data-target="lessons"]').click();
+            // Navigate to Subjects section, then reopen Lessons Studio for the same subject.
+            const subjectsNav = document.querySelector('[data-target="subjects"]');
+            if (subjectsNav) {
+                subjectsNav.click();
+            }
+
+            if (returnSubject) {
+                openLessonsStudio(returnSubject);
+            }
         });
         
         // Add event listener for guest login button

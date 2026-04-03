@@ -23,6 +23,13 @@ The primary purpose of this project is to simulate real-world ECE board exam con
 
 ## VERSION HISTORY
 
+### v5.10 (April 4, 2026) - *Lesson Quiz Return Navigation Fix*
+- **Summary:** Fixed the "Return to Lessons" action after completing a lesson quiz.
+- **Features Modified:**
+  - **Return Flow:** Updated the lesson quiz completion button to route back through the Subjects section and reopen the correct Lessons Studio.
+  - **Subject Context Preservation:** Ensured lesson quiz subject context is retained when starting the quiz so return navigation lands in the proper subject.
+- **Impact:** Users can now reliably return to the lessons view after finishing a lesson quiz.
+
 ### v5.9 (April 4, 2026) - *Hidden Practice Quiz Selection Scrollbar Indicators*
 - **Summary:** Applied the same hidden-scrollbar treatment to the Practice Quiz selection modal.
 - **Features Modified:**
