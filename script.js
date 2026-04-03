@@ -1803,51 +1803,56 @@ function showMockBoardSettings() {
         'EST': '30%'
     };
     
-    subjects.forEach(subject => {
-        const subjectEl = document.createElement('div');
-        subjectEl.style.cssText = 'border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--card-bg);';
-        
-        const headerEl = document.createElement('div');
-        headerEl.style.cssText = 'padding: 1rem; background: var(--bg-color); cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600;';
-        headerEl.innerHTML = `
-            <span>${subject} <span class="text-muted" style="font-size: 0.85rem; font-weight: 400;">(Weight: ${subjectWeights[subject]})</span></span>
-            <span id="arrow-${subject}" style="font-size: 1.2rem;">▼</span>
-        `;
-        
-        const coursesContainerEl = document.createElement('div');
-        coursesContainerEl.id = `courses-${subject}`;
-        coursesContainerEl.style.cssText = 'padding: 1rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.75rem; max-height: 250px; overflow-y: auto; scrollbar-gutter: stable;';
-        
-        const courses = eceDB[subject]?.courses || [];
-        
-        if (courses.length === 0) {
-            coursesContainerEl.innerHTML = '<p class="text-muted" style="font-size: 0.9rem;">No courses available</p>';
-        } else {
-            mockBoardConfig[subject] = {};
-            courses.forEach(course => {
-                const courseEl = document.createElement('div');
-                courseEl.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-alt); border-radius: 5px;';
-                courseEl.innerHTML = `
-                    <div>
-                        <div style="font-weight: 500;">${course.title}</div>
-                        <div class="text-muted" style="font-size: 0.85rem;">${course.questions.length} available</div>
-                    </div>
-                    <input type="number" min="0" max="${course.questions.length}" value="0" data-subject="${subject}" data-course-id="${course.id}" class="mock-board-quantity-input" style="width: 70px; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-color); color: var(--text-main); font-size: 1rem; text-align: center;">
-                `;
-                coursesContainerEl.appendChild(courseEl);
+    // Load accessible questions (user's own + admin's public)
+    Promise.resolve(getAccessibleQuestions()).then(questionsDB => {
+        subjects.forEach(subject => {
+            const subjectEl = document.createElement('div');
+            subjectEl.style.cssText = 'border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--card-bg);';
+            
+            const headerEl = document.createElement('div');
+            headerEl.style.cssText = 'padding: 1rem; background: var(--bg-color); cursor: pointer; display: flex; justify-content: space-between; align-items: center; font-weight: 600;';
+            headerEl.innerHTML = `
+                <span>${subject} <span class="text-muted" style="font-size: 0.85rem; font-weight: 400;">(Weight: ${subjectWeights[subject]})</span></span>
+                <span id="arrow-${subject}" style="font-size: 1.2rem;">▼</span>
+            `;
+            
+            const coursesContainerEl = document.createElement('div');
+            coursesContainerEl.id = `courses-${subject}`;
+            coursesContainerEl.style.cssText = 'padding: 1rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.75rem; max-height: 250px; overflow-y: auto; scrollbar-gutter: stable;';
+            
+            const courses = questionsDB[subject]?.courses || [];
+            
+            if (courses.length === 0) {
+                coursesContainerEl.innerHTML = '<p class="text-muted" style="font-size: 0.9rem;">No courses available</p>';
+            } else {
+                mockBoardConfig[subject] = {};
+                courses.forEach(course => {
+                    const courseEl = document.createElement('div');
+                    courseEl.style.cssText = 'display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-alt); border-radius: 5px;';
+                    const adminBadge = course.isAdmin ? ' <span style="font-size:0.75rem; color:var(--primary);">[Admin]</span>' : '';
+                    courseEl.innerHTML = `
+                        <div>
+                            <div style="font-weight: 500;">${course.title}${adminBadge}</div>
+                            <div class="text-muted" style="font-size: 0.85rem;">${course.questions.length} available</div>
+                        </div>
+                        <input type="number" min="0" max="${course.questions.length}" value="0" data-subject="${subject}" data-course-id="${course.id}" class="mock-board-quantity-input" style="width: 70px; padding: 0.5rem; border: 1px solid var(--border); border-radius: 4px; background: var(--bg-color); color: var(--text-main); font-size: 1rem; text-align: center;">
+                    `;
+                    coursesContainerEl.appendChild(courseEl);
+                });
+            }
+            
+            let isExpanded = true;
+            headerEl.addEventListener('click', () => {
+                isExpanded = !isExpanded;
+                coursesContainerEl.style.display = isExpanded ? 'flex' : 'none';
+                document.getElementById(`arrow-${subject}`).style.transform = isExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
             });
-        }
-        
-        let isExpanded = true;
-        headerEl.addEventListener('click', () => {
-            isExpanded = !isExpanded;
-            coursesContainerEl.style.display = isExpanded ? 'flex' : 'none';
-            document.getElementById(`arrow-${subject}`).style.transform = isExpanded ? 'rotate(0deg)' : 'rotate(-90deg)';
+            
+            subjectEl.appendChild(headerEl);
+            subjectEl.appendChild(coursesContainerEl);
+            subjectsContainer.appendChild(subjectEl);
         });
-        
-        subjectEl.appendChild(headerEl);
-        subjectEl.appendChild(coursesContainerEl);
-        subjectsContainer.appendChild(subjectEl);
+    });
     });
     
     // Add event listeners to quantity inputs
@@ -1872,6 +1877,60 @@ function updateMockBoardTotal() {
     });
     
     document.getElementById('mock-board-total-count').textContent = total;
+}
+
+// Get accessible questions: user's own + admin's public questions
+async function getAccessibleQuestions() {
+    // Start with user's own questions
+    const allQuestions = JSON.parse(JSON.stringify(eceDB)); // Deep copy
+    
+    // If logged in, also fetch admin's public questions from Firebase
+    if (currentUser && db) {
+        try {
+            const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
+            
+            for (const adminDoc of adminsSnapshot.docs) {
+                const adminId = adminDoc.id;
+                const adminExamDataSnap = await db.collection('examData').doc(adminId).get();
+                
+                if (adminExamDataSnap.exists) {
+                    const adminData = adminExamDataSnap.data();
+                    
+                    // Merge admin's public courses/questions into user's eceDB
+                    for (const subject in adminData) {
+                        if (!allQuestions[subject]) {
+                            allQuestions[subject] = { courses: [] };
+                        }
+                        
+                        for (const adminCourse of adminData[subject].courses || []) {
+                            // Filter for only public questions
+                            const publicQuestions = (adminCourse.questions || []).filter(q => 
+                                q.visibility === 'public' || !q.visibility
+                            );
+                            
+                            if (publicQuestions.length > 0) {
+                                // Check if course already exists in user's data
+                                const existingCourse = allQuestions[subject].courses.find(c => c.id === adminCourse.id);
+                                if (!existingCourse) {
+                                    // Add admin's course with only public questions
+                                    allQuestions[subject].courses.push({
+                                        ...adminCourse,
+                                        questions: publicQuestions,
+                                        isAdmin: true
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (error) {
+            console.warn('Could not load admin public questions:', error);
+            // Continue with just user's own questions
+        }
+    }
+    
+    return allQuestions;
 }
 
 function confirmMockBoardSetup() {
@@ -1900,41 +1959,45 @@ function initializeMockBoard() {
     sectionQuestionsPool = {};
     sectionAnswers = {};
     
-    subjects.forEach(subject => {
-        sectionQuestionsPool[subject] = [];
-        const subjectCourses = mockBoardConfig[subject] || {};
+    // Use accessible questions (user's own + admin's public)
+    const questionsDB = getAccessibleQuestions();
+    
+    Promise.resolve(questionsDB).then(questionsDB => {
+        subjects.forEach(subject => {
+            sectionQuestionsPool[subject] = [];
+            const subjectCourses = mockBoardConfig[subject] || {};
+            
+            const subjectObj = questionsDB[subject];
+            if (subjectObj && subjectObj.courses) {
+                subjectObj.courses.forEach(course => {
+                    const quantity = subjectCourses[course.id] || 0;
+                    if (quantity > 0) {
+                        // Add up to 'quantity' questions from this course
+                        const selectedQuestions = course.questions.slice(0, quantity);
+                        sectionQuestionsPool[subject].push(...selectedQuestions);
+                    }
+                });
+            }
+            
+            // Shuffle questions within each subject
+            sectionQuestionsPool[subject] = shuffleArray([...sectionQuestionsPool[subject]]);
+            sectionAnswers[subject] = new Array(sectionQuestionsPool[subject].length).fill(null);
+        });
         
-        const subjectObj = eceDB[subject];
-        if (subjectObj && subjectObj.courses) {
-            subjectObj.courses.forEach(course => {
-                const quantity = subjectCourses[course.id] || 0;
-                if (quantity > 0) {
-                    // Add up to 'quantity' questions from this course
-                    const selectedQuestions = course.questions.slice(0, quantity);
-                    sectionQuestionsPool[subject].push(...selectedQuestions);
-                }
-            });
+        // Find first non-empty subject
+        currentSection = 0;
+        while (currentSection < subjects.length && sectionQuestionsPool[subjects[currentSection]].length === 0) {
+            currentSection++;
         }
         
-        // Shuffle questions within each subject
-        sectionQuestionsPool[subject] = shuffleArray([...sectionQuestionsPool[subject]]);
-        sectionAnswers[subject] = new Array(sectionQuestionsPool[subject].length).fill(null);
+        if (currentSection >= subjects.length) {
+            alert('No questions selected for any subject.');
+            return;
+        }
+        
+        // Load first section
+        loadNextSection();
     });
-    
-    // Find first non-empty subject
-    currentSection = 0;
-    while (currentSection < subjects.length && sectionQuestionsPool[subjects[currentSection]].length === 0) {
-        currentSection++;
-    }
-    
-    if (currentSection >= subjects.length) {
-        alert('No questions selected for any subject.');
-        return;
-    }
-    
-    // Load first section
-    loadNextSection();
-}
 
 function loadNextSection() {
     if (currentSection >= subjects.length) {
@@ -3768,6 +3831,52 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const historyKey = `eceHistory_${currentUser.id}`;
                 localStorage.setItem(historyKey, JSON.stringify(firebaseHistory));
                 console.log('✅ Exam history loaded from Firebase on page reload, charts will update...');
+            }
+            
+            // Load admin's public courses and merge them into eceDB
+            if (db) {
+                try {
+                    const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
+                    
+                    for (const adminDoc of adminsSnapshot.docs) {
+                        const adminId = adminDoc.id;
+                        const adminExamDataSnap = await db.collection('examData').doc(adminId).get();
+                        
+                        if (adminExamDataSnap.exists) {
+                            const adminData = adminExamDataSnap.data();
+                            
+                            // Merge admin's public courses/questions into user's eceDB
+                            for (const subject in adminData) {
+                                if (!eceDB[subject]) {
+                                    eceDB[subject] = { courses: [] };
+                                }
+                                
+                                for (const adminCourse of adminData[subject].courses || []) {
+                                    // Filter for only public questions
+                                    const publicQuestions = (adminCourse.questions || []).filter(q => 
+                                        q.visibility === 'public' || !q.visibility
+                                    );
+                                    
+                                    if (publicQuestions.length > 0) {
+                                        // Check if course already exists in user's data
+                                        const existingCourse = eceDB[subject].courses.find(c => c.id === adminCourse.id);
+                                        if (!existingCourse) {
+                                            // Add admin's course with only public questions
+                                            eceDB[subject].courses.push({
+                                                ...adminCourse,
+                                                questions: publicQuestions,
+                                                isAdmin: true
+                                            });
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    console.log('✅ Admin public courses merged into eceDB');
+                } catch (error) {
+                    console.warn('Could not load admin public courses:', error);
+                }
             }
         } catch (error) {
             console.error('Error loading exam data on page reload:', error);
