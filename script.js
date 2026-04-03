@@ -3652,7 +3652,7 @@ function showMockBoardSettings() {
             
             const coursesContainerEl = document.createElement('div');
             coursesContainerEl.id = `courses-${subject}`;
-            coursesContainerEl.style.cssText = 'padding: 1.5rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 1.25rem; max-height: 350px; overflow-y: auto; scrollbar-gutter: stable;';
+            coursesContainerEl.style.cssText = 'padding: 1.5rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 1.25rem; max-height: 400px; overflow-y: scroll; overflow-x: hidden; scrollbar-gutter: stable; scroll-behavior: smooth;';
             
             const courses = questionsDB[subject]?.courses || [];
             
