@@ -3704,25 +3704,13 @@ function showEditQuestionModal() {
 
 // Open Manage Access Modal
 function showManageAccessModal() {
-    console.log('🔓 showManageAccessModal() called!');
-    
     // Refresh data first
     refreshEceDB();
-    console.log('📊 eceDB refreshed, total courses:', Object.values(eceDB).reduce((sum, s) => sum + (s.courses?.length || 0), 0));
     
     const modal = document.getElementById('admin-manage-access-modal');
-    console.log('🪟 Modal element found?', !!modal);
-    
-    if (!modal) {
-        console.error('❌ CRITICAL: Modal element not found!');
-        return;
-    }
-    
     modal.classList.remove('hidden');
-    console.log('✅ Modal made visible');
     
     const selectedCourses = new Set(); // Will store course IDs
-    console.log('📦 selectedCourses Set created');
     
     // Populate courses
     const questionsList = document.getElementById('admin-access-questions-list');
@@ -3734,25 +3722,19 @@ function showManageAccessModal() {
         }
     }
     
-    console.log('📚 All courses found:', allCourses.map(c => ({ id: c.id, title: c.title, subject: c.subject, questions: c.questions?.length || 0 })));
-    
     const subjectFilter = document.getElementById('admin-subject-filter');
     const updateCourses = () => {
-        console.log('🔄 updateCourses() called');
         questionsList.innerHTML = '';
         const filter = subjectFilter.value;
         
-        let courseCount = 0;
         allCourses.forEach(course => {
             if (!filter || course.subject === filter) {
-                courseCount++;
                 const label = document.createElement('label');
                 label.style.cssText = 'display:flex; align-items:center; gap:0.5rem; cursor:pointer; padding:0.5rem;';
                 const checkbox = document.createElement('input');
                 checkbox.type = 'checkbox';
                 checkbox.style.cursor = 'pointer';
                 checkbox.onchange = () => {
-                    console.log(`✓ Course checkbox changed for "${course.title}":`, checkbox.checked);
                     if (checkbox.checked) {
                         selectedCourses.add(course.id);
                     } else {
@@ -3771,17 +3753,14 @@ function showManageAccessModal() {
                 questionsList.appendChild(label);
             }
         });
-        console.log(`   Created ${courseCount} course checkboxes`);
     };
     
     subjectFilter.onchange = updateCourses;
     updateCourses();
-    console.log('✅ Courses list populated in modal');
     
     // Populate users - textarea for email input
     const usersList = document.getElementById('admin-access-users-list');
     usersList.innerHTML = '<textarea id="admin-user-emails" placeholder="Enter email addresses (one per line)" style="width:100%; padding:0.75rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-color); color:var(--text-main); min-height:150px; font-family:monospace; resize: vertical;"></textarea>';
-    console.log('✅ Email textarea created');
     
     // Track selected users for display
     const userEmailsInput = document.getElementById('admin-user-emails');
@@ -3789,19 +3768,10 @@ function showManageAccessModal() {
         const emails = userEmailsInput.value.split('\n').map(e => e.trim()).filter(e => e);
         document.getElementById('admin-access-selected-users').textContent = emails.length;
     });
-    console.log('✅ Email input listener attached');
     
     // Save handler - remove old listeners first to avoid duplicates
     const saveBtn = document.getElementById('admin-manage-access-save-btn');
     const cancelBtn = document.getElementById('admin-manage-access-cancel-btn');
-    
-    console.log('🔘 Save button found?', !!saveBtn);
-    console.log('🔘 Cancel button found?', !!cancelBtn);
-    
-    if (!saveBtn || !cancelBtn) {
-        console.error('❌ CRITICAL: Button elements not found!');
-        return;
-    }
     
     // Clone and replace to remove old event listeners
     const newSaveBtn = saveBtn.cloneNode(true);
@@ -3809,27 +3779,17 @@ function showManageAccessModal() {
     saveBtn.parentNode.replaceChild(newSaveBtn, saveBtn);
     cancelBtn.parentNode.replaceChild(newCancelBtn, cancelBtn);
     
-    console.log('✅ Buttons cloned and replaced (old listeners removed)');
-    
     newSaveBtn.onclick = async () => {
-        console.log('📋 *** SAVE BUTTON CLICKED ***');
-        console.log('Selected courses:', Array.from(selectedCourses));
-        
         if (selectedCourses.size === 0) {
             showNotification('Please select at least one course', 'error');
-            console.warn('❌ No courses selected');
             return;
         }
         
         const emailsText = document.getElementById('admin-user-emails').value;
-        console.log('📧 Raw emails text:', emailsText);
-        
         const userEmails = emailsText.split('\n').map(e => e.trim().toLowerCase()).filter(e => e);
-        console.log('✉️ Parsed emails:', userEmails);
         
         if (userEmails.length === 0) {
             showNotification('Please enter at least one user email', 'error');
-            console.warn('❌ No emails provided');
             return;
         }
         
@@ -3838,59 +3798,43 @@ function showManageAccessModal() {
         let coursesFound = 0;
         
         selectedCourses.forEach(courseId => {
-            console.log(`🔍 Looking for course ${courseId}...`);
             for (const subject in eceDB) {
                 const course = eceDB[subject].courses.find(c => c.id === courseId);
                 if (course) {
-                    console.log(`✅ Found course "${course.title}" in ${subject}`);
                     coursesFound++;
                     for (const q of course.questions || []) {
-                        console.log(`   📌 Assigning question "${q.question?.substring(0, 40)}..."`);
                         q.visibility = 'private';
                         q.assignedTo = userEmails;
                         questionsAssigned++;
                     }
-                } else {
-                    console.log(`   ❌ Course not found in ${subject}`);
                 }
             }
         });
         
-        console.log('📊 Summary:', { coursesFound, questionsAssigned, usersCount: userEmails.length });
-        
         if (questionsAssigned === 0) {
             showNotification('No questions found in selected courses', 'error');
-            console.error('❌ No questions were assigned');
             return;
         }
         
         try {
-            console.log('💾 Saving to localStorage...');
             saveExamData(eceDB);
             
             if (currentUser) {
-                console.log('☁️ Saving to Firebase...');
                 await saveUserDataToFirestore(currentUser.id, eceDB);
-                console.log('✅ Firebase save complete');
             }
             
             showNotification(`✅ ${questionsAssigned} question(s) in ${coursesFound} course(s) assigned to ${userEmails.length} user(s)`, 'success');
-            console.log('🎉 Assignment successful!');
             modal.classList.add('hidden');
             selectedCourses.clear();
             renderAdminDashboard();
         } catch (error) {
-            console.error('❌ Error during assignment:', error);
             showNotification('Error during assignment: ' + error.message, 'error');
         }
     };
     
     newCancelBtn.onclick = () => {
-        console.log('❌ Cancel button clicked');
         modal.classList.add('hidden');
     };
-    
-    console.log('✅✅✅ showManageAccessModal() COMPLETE - all listeners attached!');
 }
 
 function deleteQuestion(questionId) {
@@ -4023,7 +3967,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         
         document.getElementById('admin-btn-manage-access').addEventListener('click', () => {
-            console.log('👥 "Manage Access" button clicked!');
             showManageAccessModal();
         });
         
