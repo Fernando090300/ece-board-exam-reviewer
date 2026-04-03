@@ -536,6 +536,17 @@ function handleLogin() {
                 console.log(`🔐 Admin status: ${isAdmin ? '✅ IS ADMIN' : '❌ Regular user'}`);
                 console.log(`📧 User email: ${firebaseUser.email}, Admin email: ${ADMIN_EMAIL}`);
                 
+                // Update admin status in Firebase for this user
+                if (isAdmin) {
+                    console.log('💾 Admin user detected - updating isAdmin flag in Firebase');
+                    try {
+                        await db.collection('users').doc(firebaseUser.uid).update({ isAdmin: true });
+                        console.log('✅ Admin flag saved to Firebase');
+                    } catch (error) {
+                        console.warn('Could not update admin flag in Firebase:', error);
+                    }
+                }
+                
                 localStorage.setItem('eceCurrentSession', JSON.stringify(currentUser));
                 
                 // Save session to Firebase
@@ -623,11 +634,15 @@ function handleRegister() {
         .then(async (userCredential) => {
             const firebaseUser = userCredential.user;
             
+            // Check if this is the admin account (case-insensitive)
+            const adminStatus = (email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
+            
             // Save user data to Firestore
             const userData = {
                 id: firebaseUser.uid,
                 name: name,
                 email: email,
+                isAdmin: adminStatus,  // Save admin status to Firebase
                 createdAt: new Date().toISOString(),
                 preferences: {
                     focusArea: 'balanced',
@@ -642,6 +657,7 @@ function handleRegister() {
                 }
             };
             
+            console.log(`🔐 Saving user to Firebase with isAdmin: ${adminStatus}`);
             await saveUserToFirestore(firebaseUser.uid, userData);
             
             // Initialize exam data structure in Firestore
@@ -667,6 +683,9 @@ function handleRegister() {
             isAdmin = (email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
             console.log(`🔐 Admin status on registration: ${isAdmin ? '✅ IS ADMIN' : '❌ Regular user'}`);
             console.log(`📧 Registered email: ${email}, Admin email: ${ADMIN_EMAIL}`);
+            
+            // Update user profile with admin status after registration
+            currentUserProfile = userData;  // Cache user profile
             
             localStorage.setItem('eceCurrentSession', JSON.stringify(currentUser));
             
