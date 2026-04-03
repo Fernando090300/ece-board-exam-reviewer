@@ -3114,6 +3114,18 @@ profileSaveBtn.addEventListener('click', () => {
 
 // ===== ADMIN SYSTEM FUNCTIONS =====
 
+// Refresh eceDB from current user's localStorage
+function refreshEceDB() {
+    const userDataKey = getUserDataKey();
+    const freshData = JSON.parse(localStorage.getItem(userDataKey));
+    if (freshData) {
+        eceDB = freshData;
+        console.log('🔄 eceDB refreshed from localStorage:', { userDataKey, totalQuestions: Object.values(eceDB).reduce((sum, s) => sum + (s.courses?.reduce((cs, c) => cs + (c.questions?.length || 0), 0) || 0), 0) });
+    } else {
+        console.warn('⚠️ No exam data found for user:', userDataKey);
+    }
+}
+
 // Update question visibility (public/private)
 async function updateQuestionVisibility(questionId, visibility, assignedToUsers = []) {
     console.log(`🔐 Updating question ${questionId} visibility to: ${visibility}`, assignedToUsers);
@@ -3193,6 +3205,9 @@ function renderAdminDashboard() {
         console.log('❌ User is not admin, skipping admin dashboard render');
         return;
     }
+    
+    // Refresh data first
+    refreshEceDB();
     
     console.log('📊 Rendering admin dashboard...', { isAdmin, eceDB });
     
@@ -3277,6 +3292,9 @@ function renderAdminDashboard() {
 }
 
 function showAdminVisibilityModal(questionId) {
+    // Refresh data first
+    refreshEceDB();
+    
     // Find the question
     let question = null;
     let subjectName = '';
@@ -3329,6 +3347,9 @@ function showAdminVisibilityModal(questionId) {
 
 // Open Edit Question Modal
 function showEditQuestionModal() {
+    // Refresh data first
+    refreshEceDB();
+    
     const modal = document.getElementById('admin-edit-question-modal');
     modal.classList.remove('hidden');
     
@@ -3410,6 +3431,9 @@ function showEditQuestionModal() {
 
 // Open Manage Access Modal
 function showManageAccessModal() {
+    // Refresh data first
+    refreshEceDB();
+    
     const modal = document.getElementById('admin-manage-access-modal');
     modal.classList.remove('hidden');
     
