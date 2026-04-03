@@ -1795,8 +1795,19 @@ function viewPDF(lesson) {
         return;
     }
     
-    // Open Google Drive PDF in a new window/tab
-    window.open(lesson.pdfUrl, '_blank');
+    pdfViewerTitle.textContent = lesson.title;
+    
+    // Use Google Docs Viewer to embed Google Drive PDFs in iframe
+    if (lesson.pdfUrl.includes('drive.google.com')) {
+        const fileId = lesson.pdfId;
+        const viewerUrl = `https://docs.google.com/viewer?url=https://drive.google.com/uc?id=${fileId}&export=pdf&embedded=true`;
+        pdfViewerIframe.src = viewerUrl;
+    } else {
+        // Local data URL
+        pdfViewerIframe.src = lesson.pdfUrl;
+    }
+    
+    pdfViewerModal.classList.remove('hidden');
 }
 
 // Lesson button event listeners
@@ -1892,15 +1903,23 @@ if (pdfViewerModal) {
 // Google Drive Modal Listeners
 if (googleDriveOkBtn) {
     googleDriveOkBtn.addEventListener('click', () => {
-        const fileId = googleDriveFileIdInput.value.trim();
+        let fileId = googleDriveFileIdInput.value.trim();
         
         if (!fileId) {
             showNotification('Please enter a file ID', 'warning', 2000);
             return;
         }
         
+        // Extract file ID if user pasted the full URL
+        if (fileId.includes('/file/d/')) {
+            const match = fileId.match(/\/file\/d\/([a-zA-Z0-9-_]+)/);
+            if (match) {
+                fileId = match[1];
+            }
+        }
+        
         if (currentLessonForUpload) {
-            currentLessonForUpload.pdfUrl = `https://drive.google.com/uc?id=${fileId}&export=pdf`;
+            currentLessonForUpload.pdfUrl = `https://drive.google.com/file/d/${fileId}/view`;
             currentLessonForUpload.pdfId = fileId;
             currentLessonForUpload.pdfName = `PDF from Google Drive`;
             saveDB();

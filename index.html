@@ -375,10 +375,11 @@
             <div class="modal-content" style="width: 90%; max-width: 500px; padding: 2rem;">
                 <h3 style="margin: 0 0 1rem 0; font-size: 1.3rem; color: var(--text-main);">Link Google Drive PDF</h3>
                 <p style="color: var(--text-muted); margin-bottom: 1.5rem; font-size: 0.95rem;">
-                    Copy the file ID from your Google Drive PDF URL:<br/>
-                    <code style="background: var(--card-bg); padding: 0.3rem 0.6rem; border-radius: 0.4rem; display: inline-block; margin: 0.5rem 0; font-size: 0.85rem;">https://drive.google.com/file/d/<strong>FILE_ID</strong>/view</code>
+                    Paste either the file ID or the full Google Drive URL:<br/>
+                    <code style="background: var(--card-bg); padding: 0.3rem 0.6rem; border-radius: 0.4rem; display: inline-block; margin: 0.5rem 0; font-size: 0.85rem;">FILE_ID: 1waIuEZKP5oxfU02U-ySyaqsjZ1vEHebA</code><br/>
+                    <code style="background: var(--card-bg); padding: 0.3rem 0.6rem; border-radius: 0.4rem; display: inline-block; margin: 0.5rem 0; font-size: 0.85rem;">Full URL: https://drive.google.com/file/d/...​/view</code>
                 </p>
-                <input type="text" id="google-drive-file-id-input" class="modal-input" placeholder="Paste file ID here (e.g., 1A2B3C4D5E6F7G8H...)" autocomplete="off" style="margin-bottom: 1.5rem;" />
+                <input type="text" id="google-drive-file-id-input" class="modal-input" placeholder="Paste file ID or full URL" autocomplete="off" style="margin-bottom: 1.5rem;" />
                 <div style="display: flex; gap: 1rem; justify-content: flex-end;">
                     <button id="google-drive-cancel-btn" class="btn btn-secondary">Cancel</button>
                     <button id="google-drive-ok-btn" class="btn btn-primary">OK</button>
