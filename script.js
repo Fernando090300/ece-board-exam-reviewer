@@ -1213,7 +1213,7 @@ function renderCourses() {
                 padding: 1.5rem;
                 min-height: 220px;
                 height: 100%;
-                background: linear-gradient(135deg, var(--card-bg) 0%, rgba(255,165,0,0.05) 100%);
+                background: var(--card-bg);
                 border: 2px solid var(--border);
                 border-radius: 15px;
                 cursor: pointer;
