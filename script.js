@@ -1903,6 +1903,9 @@ async function getAccessibleLessons(subject) {
 }
 
 function renderLessonsContent(subject, lessons) {
+    console.log('📊 renderLessonsContent called with lessons:', lessons);
+    console.log('  Lessons data:', lessons.map(l => ({ title: l.title, isAdmin: l.isAdmin, pdfUrl: l.pdfUrl })));
+    
     lessonsList.innerHTML = '';
     
     
@@ -2114,7 +2117,16 @@ function renderLessonsContent(subject, lessons) {
     
     // Separate user and admin lessons
     const userLessons = lessons.filter(l => !l.isAdmin);
-    const adminLessons = lessons.filter(l => l.isAdmin);
+    const adminLessons = lessons.filter(l => l.isAdmin || l.isAdmin === undefined);
+    
+    // Ensure all admin lessons have isAdmin explicitly set
+    adminLessons.forEach(lesson => {
+        if (!lesson.isAdmin) {
+            lesson.isAdmin = true;
+        }
+    });
+    
+    console.log('🎯 Separating lessons - User:', userLessons.length, 'Admin:', adminLessons.length);
     
     // Left column: User lessons
     const leftColumn = document.createElement('div');
@@ -2146,6 +2158,8 @@ function renderLessonsContent(subject, lessons) {
     rightColumn.appendChild(adminContainer);
     mainContainer.appendChild(rightColumn);
     
+    console.log('✅ lessonsList DOM exists:', !!lessonsList);
+    console.log('✅ Appending mainContainer with', adminLessons.length, 'admin lessons and', userLessons.length, 'user lessons');
     lessonsList.appendChild(mainContainer);
 }
 
