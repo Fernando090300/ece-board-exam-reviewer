@@ -1708,6 +1708,29 @@ function renderAdminLessonCard(lesson, subject) {
     };
     actionDiv.appendChild(quizBtn);
     
+    // View Quiz button - only show if quiz exists
+    if (lesson.quiz && lesson.quiz.length > 0) {
+        const viewQuizBtn = document.createElement('button');
+        viewQuizBtn.innerHTML = '👁️ View Quiz';
+        viewQuizBtn.style.cssText = `
+            flex: 1;
+            padding: 0.6rem 1rem;
+            background: #17a2b8;
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        `;
+        viewQuizBtn.onclick = (e) => {
+            e.stopPropagation();
+            viewAdminQuiz(lesson);
+        };
+        actionDiv.appendChild(viewQuizBtn);
+    }
+    
     const deleteBtn = document.createElement('button');
     deleteBtn.innerHTML = 'Delete';
     deleteBtn.style.cssText = `
@@ -2470,6 +2493,103 @@ function showLessonQuizModal(lesson, questions) {
     document.getElementById('quiz-close-btn').onclick = () => {
         quizDisplayModal.classList.add('hidden');
     };
+}
+
+function viewAdminQuiz(lesson) {
+    console.log('👁️ Viewing quiz for lesson:', lesson.title);
+    
+    if (!lesson.quiz || lesson.quiz.length === 0) {
+        showNotification('This lesson has no quiz', 'warning', 2000);
+        return;
+    }
+    
+    const questions = lesson.quiz;
+    
+    // Create admin quiz view modal
+    let adminQuizModal = document.getElementById('admin-quiz-view-modal');
+    if (!adminQuizModal) {
+        adminQuizModal = document.createElement('div');
+        adminQuizModal.id = 'admin-quiz-view-modal';
+        adminQuizModal.style.cssText = `
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+        `;
+        document.body.appendChild(adminQuizModal);
+    }
+    
+    // Build quiz content with answer key
+    let quizHTML = `
+        <div style="background: var(--card-bg); border-radius: var(--radius-lg); padding: 2rem; max-width: 850px; border: 2px solid var(--border); margin: 2rem auto;">
+            <h2 style="color: var(--text-main); margin-top: 0;">📋 Quiz Review: ${lesson.title}</h2>
+            <p style="color: var(--text-muted); margin-bottom: 2rem;"><strong>Total Questions:</strong> ${questions.length}</p>
+            <div id="admin-quiz-content" style="display: flex; flex-direction: column; gap: 2rem;">
+    `;
+    
+    // Add each question with answer key
+    questions.forEach((q, idx) => {
+        const difficultyBadge = q.difficulty ? `<span style="background: ${getDifficultyColor(q.difficulty)}; padding: 0.3rem 0.8rem; border-radius: 0.5rem; font-size: 0.8rem; margin-left: 0.5rem; color: white;">${q.difficulty}</span>` : '';
+        
+        quizHTML += `
+            <div style="padding: 1.5rem; background: var(--bg-color); border-radius: var(--radius); border: 2px solid var(--border);">
+                <div style="font-weight: 700; color: var(--text-main); margin-bottom: 1rem; font-size: 1rem;">
+                    Q${idx + 1}: ${q.question} ${difficultyBadge}
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        `;
+        
+        q.options?.forEach((opt, optIdx) => {
+            const isCorrect = optIdx === q.correct;
+            const optionStyle = isCorrect 
+                ? 'background: rgba(40, 167, 69, 0.15); border-left: 4px solid #28a745;' 
+                : 'background: transparent; border-left: 4px solid transparent;';
+            const correctMark = isCorrect ? ' ✓ <strong style="color: #28a745;">CORRECT</strong>' : '';
+            
+            quizHTML += `
+                <div style="padding: 0.75rem; ${optionStyle}; color: var(--text-main); border-radius: 4px;">
+                    <strong>${String.fromCharCode(65 + optIdx)})</strong> ${opt}${correctMark}
+                </div>
+            `;
+        });
+        
+        quizHTML += `
+                </div>
+            </div>
+        `;
+    });
+    
+    quizHTML += `
+            </div>
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button id="admin-quiz-close-btn" style="flex: 1; padding: 0.75rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 700;">Close</button>
+            </div>
+        </div>
+    `;
+    
+    adminQuizModal.innerHTML = quizHTML;
+    adminQuizModal.style.display = 'flex';
+    
+    // Close handler
+    document.getElementById('admin-quiz-close-btn').onclick = () => {
+        adminQuizModal.style.display = 'none';
+    };
+}
+
+function getDifficultyColor(difficulty) {
+    switch(difficulty?.toUpperCase()) {
+        case 'EASY': return '#28a745';
+        case 'MEDIUM': return '#ffc107';
+        case 'HARD': return '#dc3545';
+        default: return '#6c757d';
+    }
 }
 
 // ========== GOOGLE DRIVE INTEGRATION ==========
