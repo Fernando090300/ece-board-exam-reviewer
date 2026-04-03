@@ -2115,6 +2115,7 @@ if (saveLessonBtn) {
             // Create new lesson
             if (isAdmin) {
                 // Admin creating admin lesson - save to Firebase
+                console.log('📝 Admin creating new lesson:', name);
                 const newLesson = {
                     id: 'lesson_' + Date.now(),
                     title: name,
@@ -2126,17 +2127,34 @@ if (saveLessonBtn) {
                 };
                 
                 db.collection('examData').doc(currentUser.uid).get().then(doc => {
-                    if (doc.exists && doc.data()[activeSubject]) {
-                        const lessons = doc.data()[activeSubject].lessons || [];
-                        lessons.push(newLesson);
-                        db.collection('examData').doc(currentUser.uid).update({
-                            [`${activeSubject}.lessons`]: lessons
-                        }).then(() => {
-                            showNotification(`Lesson "${name}" created`, 'success', 2000);
-                            renderAdminLessons(activeSubject);
-                            lessonModal.classList.add('hidden');
-                        });
+                    console.log('📖 Lesson save: checking Firebase examData...');
+                    let data = doc.exists ? doc.data() : {};
+                    
+                    // Initialize subject structure if it doesn't exist
+                    if (!data[activeSubject]) {
+                        data[activeSubject] = { courses: [], lessons: [] };
                     }
+                    
+                    // Initialize lessons array if it doesn't exist
+                    if (!data[activeSubject].lessons) {
+                        data[activeSubject].lessons = [];
+                    }
+                    
+                    data[activeSubject].lessons.push(newLesson);
+                    console.log('💾 Saving to Firebase:', data[activeSubject].lessons);
+                    
+                    db.collection('examData').doc(currentUser.uid).set(data, { merge: true }).then(() => {
+                        console.log('✅ Lesson created successfully');
+                        showNotification(`Lesson "${name}" created`, 'success', 2000);
+                        renderAdminLessons(activeSubject);
+                        lessonModal.classList.add('hidden');
+                    }).catch(error => {
+                        console.error('❌ Save error:', error);
+                        showNotification('Failed to create lesson', 'error', 2000);
+                    });
+                }).catch(error => {
+                    console.error('❌ Get error:', error);
+                    showNotification('Failed to access database', 'error', 2000);
                 });
             } else {
                 // User creating user lesson - save to localStorage
