@@ -1183,8 +1183,9 @@ function renderCourses() {
             const contentDiv = document.createElement('div');
             contentDiv.style.flex = '1';
             contentDiv.style.cursor = 'pointer';
+            const adminBadge = course.isAdmin ? ' <span style="font-size:0.75rem; color:var(--primary); margin-left:0.5rem;">[Admin]</span>' : '';
             contentDiv.innerHTML = `
-                <div class="course-card-title">${course.title}</div>
+                <div class="course-card-title">${course.title}${adminBadge}</div>
                 <div class="course-card-meta">${course.questions.length} Questions</div>
             `;
             contentDiv.onclick = () => openCourseStudio(course);
@@ -1193,26 +1194,29 @@ function renderCourses() {
             actionDiv.style.display = 'flex';
             actionDiv.style.gap = '0.5rem';
             
-            const editBtn = document.createElement('button');
-            editBtn.innerHTML = '✏️';
-            editBtn.style.cssText = 'background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: opacity 0.2s;';
-            editBtn.title = 'Edit course name';
-            editBtn.onclick = (e) => {
-                e.stopPropagation();
-                editCourseName(course);
-            };
-            
-            const deleteBtn = document.createElement('button');
-            deleteBtn.innerHTML = '🗑️';
-            deleteBtn.style.cssText = 'background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: opacity 0.2s; color: var(--error);';
-            deleteBtn.title = 'Delete course';
-            deleteBtn.onclick = (e) => {
-                e.stopPropagation();
-                deleteCourse(course);
-            };
-            
-            actionDiv.appendChild(editBtn);
-            actionDiv.appendChild(deleteBtn);
+            // Only show edit/delete buttons for non-admin courses (user's own courses)
+            if (!course.isAdmin) {
+                const editBtn = document.createElement('button');
+                editBtn.innerHTML = '✏️';
+                editBtn.style.cssText = 'background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: opacity 0.2s;';
+                editBtn.title = 'Edit course name';
+                editBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    editCourseName(course);
+                };
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.innerHTML = '🗑️';
+                deleteBtn.style.cssText = 'background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: opacity 0.2s; color: var(--error);';
+                deleteBtn.title = 'Delete course';
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    deleteCourse(course);
+                };
+                
+                actionDiv.appendChild(editBtn);
+                actionDiv.appendChild(deleteBtn);
+            }
             
             card.appendChild(contentDiv);
             card.appendChild(actionDiv);
