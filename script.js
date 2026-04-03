@@ -1266,16 +1266,62 @@ function renderCourses() {
             
             // Action buttons
             const actionDiv = document.createElement('div');
-            actionDiv.style.cssText = 'display: flex; gap: 0.8rem; width: 100%;';
+            actionDiv.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; width: 100%;';
             
-            // Only show edit/delete buttons for user's own courses
+            // Questions button (for all courses)
+            const questionsBtn = document.createElement('button');
+            questionsBtn.innerHTML = '❓ Questions';
+            questionsBtn.style.cssText = `
+                width: 100%;
+                padding: 0.6rem 1rem;
+                background: var(--primary);
+                color: white;
+                border: none;
+                border-radius: var(--radius);
+                cursor: pointer;
+                font-weight: 700;
+                font-size: 0.9rem;
+                transition: all 0.2s;
+            `;
+            questionsBtn.onmouseover = () => questionsBtn.style.opacity = '0.85';
+            questionsBtn.onmouseout = () => questionsBtn.style.opacity = '1';
+            questionsBtn.onclick = (e) => {
+                e.stopPropagation();
+                openCourseStudio(course);
+            };
+            actionDiv.appendChild(questionsBtn);
+            
+            // Lessons button (for all courses)
+            const lessonsBtn = document.createElement('button');
+            lessonsBtn.innerHTML = '📚 Lessons';
+            lessonsBtn.style.cssText = `
+                width: 100%;
+                padding: 0.6rem 1rem;
+                background: var(--accent);
+                color: white;
+                border: none;
+                border-radius: var(--radius);
+                cursor: pointer;
+                font-weight: 700;
+                font-size: 0.9rem;
+                transition: all 0.2s;
+            `;
+            lessonsBtn.onmouseover = () => lessonsBtn.style.opacity = '0.85';
+            lessonsBtn.onmouseout = () => lessonsBtn.style.opacity = '1';
+            lessonsBtn.onclick = (e) => {
+                e.stopPropagation();
+                openLessons(course);
+            };
+            actionDiv.appendChild(lessonsBtn);
+            
+            // Show edit/delete buttons for user's own courses only
             if (!isAdminCourse) {
                 const editBtn = document.createElement('button');
                 editBtn.innerHTML = '✏️ Edit';
                 editBtn.style.cssText = `
-                    flex: 1;
+                    width: 100%;
                     padding: 0.6rem 1rem;
-                    background: var(--primary);
+                    background: #666;
                     color: white;
                     border: none;
                     border-radius: var(--radius);
@@ -1294,7 +1340,7 @@ function renderCourses() {
                 const deleteBtn = document.createElement('button');
                 deleteBtn.innerHTML = '🗑️ Delete';
                 deleteBtn.style.cssText = `
-                    flex: 1;
+                    width: 100%;
                     padding: 0.6rem 1rem;
                     background: var(--error);
                     color: white;
@@ -1314,28 +1360,6 @@ function renderCourses() {
                 
                 actionDiv.appendChild(editBtn);
                 actionDiv.appendChild(deleteBtn);
-            } else {
-                const openBtn = document.createElement('button');
-                openBtn.innerHTML = '📖 Open';
-                openBtn.style.cssText = `
-                    width: 100%;
-                    padding: 0.6rem 1rem;
-                    background: var(--accent);
-                    color: white;
-                    border: none;
-                    border-radius: var(--radius);
-                    cursor: pointer;
-                    font-weight: 700;
-                    font-size: 0.9rem;
-                    transition: all 0.2s;
-                `;
-                openBtn.onmouseover = () => openBtn.style.opacity = '0.85';
-                openBtn.onmouseout = () => openBtn.style.opacity = '1';
-                openBtn.onclick = (e) => {
-                    e.stopPropagation();
-                    openCourseStudio(course);
-                };
-                actionDiv.appendChild(openBtn);
             }
             
             card.appendChild(actionDiv);
@@ -1453,6 +1477,12 @@ function deleteCourse(course) {
     deletingCourse = course;
     deleteCourseName.textContent = course.title;
     deleteCourseModal.classList.remove('hidden');
+}
+
+function openLessons(course) {
+    console.log('📚 Opening lessons for:', course.title);
+    showNotification('Lessons viewer coming soon!', 'info', 2000);
+    // TODO: Implement PDF viewer for lessons
 }
 
 function renderQuestions(course) {
