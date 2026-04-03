@@ -2246,13 +2246,13 @@ function createQuizForLesson(lesson, subject) {
         quizImportModal.innerHTML = `
             <div style="background: var(--card-bg); border-radius: var(--radius-lg); padding: 2rem; max-width: 900px; max-height: 90vh; overflow-y: auto; border: 2px solid var(--border);">
                 <h2 style="color: var(--text-main); margin-top: 0;">Create Quiz for "${lesson.title}"</h2>
-                <p style="color: var(--text-muted);">Paste questions in bulk format:</p>
+                <p style="color: var(--text-muted);">Paste questions in bulk format (supports LaTeX):</p>
                 <div style="background: var(--bg-color); padding: 1.5rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1px solid var(--border); font-size: 0.85rem; color: var(--text-muted);">
-                    <p>Q: What is 2+2?<br>A) 3<br>B) 4 *<br>C) 5<br>D) 6</p>
-                    <p>Q: What is the capital of France?<br>A) London<br>B) Paris *<br>C) Berlin<br>D) Madrid</p>
+                    <p><strong>Plain text example:</strong><br>Q: What is 2+2?<br>A) 3<br>B) 4 *<br>C) 5<br>D) 6</p>
+                    <p><strong>LaTeX example:</strong><br>Q: Find the derivative of $f(x) = \sin(x)$ [MEDIUM]<br>A) $\cos(x)$<br>B) $-\cos(x)$ *<br>C) $\tan(x)$<br>D) $\sec(x)$</p>
                 </div>
                 <textarea id="quiz-import-text" placeholder="Paste your questions here..." style="width: 100%; height: 300px; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-family: monospace; font-size: 0.9rem; resize: vertical;"></textarea>
-                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem;">Use the format above. Mark correct answer with * (e.g., B)*). Add [EASY], [MEDIUM], or [HARD] at the end of question line.</p>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem;">Format: Q: [question] | A) [option] | B) [option] * | ... Use LaTeX with $$ or $. Mark correct answer with * (e.g., B)*). Add [EASY], [MEDIUM], or [HARD] at the end of question line.</p>
                 <div style="display: flex; gap: 1rem; margin-top: 2rem;">
                     <button id="quiz-import-save-btn" style="flex: 1; padding: 0.75rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 700; font-size: 1rem;">Create Quiz</button>
                     <button id="quiz-import-cancel-btn" style="flex: 1; padding: 0.75rem; background: #666; color: white; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 700; font-size: 1rem;">Cancel</button>
