@@ -1874,12 +1874,15 @@ async function getAccessibleLessons(subject) {
                     if (adminData[subject] && adminData[subject].lessons) {
                         console.log('📖 Found lessons array for subject:', subject, 'Count:', adminData[subject].lessons.length);
                         const adminLessons = adminData[subject].lessons.filter(lesson => {
-                            // Lessons in admin's Firebase should be admin lessons by default (default isAdmin to true if missing)
-                            const isAdminLesson = lesson.isAdmin !== false; // true OR undefined both count as admin
-                            // Handle both boolean true and string "true"
+                            // All lessons in admin's Firebase are admin lessons by definition
+                            // Just check if published - handle both boolean true and string "true"
                             const isPublished = lesson.isPublished === true || lesson.isPublished === "true";
-                            console.log(`  - Lesson "${lesson.title}": isAdmin=${isAdminLesson}, isPublished=${isPublished} (raw: ${lesson.isPublished}, type: ${typeof lesson.isPublished})`);
-                            return isAdminLesson && isPublished;
+                            // Ensure isAdmin is set to true for display
+                            if (isPublished && !lesson.isAdmin) {
+                                lesson.isAdmin = true;
+                            }
+                            console.log(`  - Lesson "${lesson.title}": isPublished=${isPublished} (raw: ${lesson.isPublished}, type: ${typeof lesson.isPublished})`);
+                            return isPublished;
                         });
                         console.log('✅ Published admin lessons:', adminLessons.length);
                         allLessons = allLessons.concat(adminLessons);
