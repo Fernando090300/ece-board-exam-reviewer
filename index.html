@@ -112,6 +112,12 @@
                     <span class="dock-tooltip">Profile</span>
                 </a>
             </li>
+            <li id="admin-nav-item" style="display: none;">
+                <a href="#" class="nav-item-link" data-target="admin">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+                    <span class="dock-tooltip">Admin</span>
+                </a>
+            </li>
         </ul>
     </nav>
 
@@ -720,6 +726,89 @@
             </section>
         </div>
 
+    </main>
+
+    <!-- Admin Panel -->
+    <main id="admin" class="page-section" style="display: none;">
+        <div class="admin-container" style="max-width: 1200px; margin: 0 auto; padding: 2rem 1rem;">
+            <div style="margin-bottom: 3rem;">
+                <h1 style="font-size: 2rem; color: var(--text-main); margin-bottom: 0.5rem;">Admin Dashboard</h1>
+                <p class="text-muted">Manage questions, visibility, and user assignments</p>
+            </div>
+
+            <!-- Admin Stats -->
+            <div class="cards-grid" style="grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 3rem;">
+                <div class="card" style="padding: 1.5rem; border: 1px solid var(--border);">
+                    <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 0.5rem;">Total Questions</p>
+                    <div style="font-size: 2rem; font-weight: 800; color: var(--primary);" id="admin-stats-total">0</div>
+                </div>
+                <div class="card" style="padding: 1.5rem; border: 1px solid var(--border);">
+                    <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 0.5rem;">Public Questions</p>
+                    <div style="font-size: 2rem; font-weight: 800; color: var(--accent);" id="admin-stats-public">0</div>
+                </div>
+                <div class="card" style="padding: 1.5rem; border: 1px solid var(--border);">
+                    <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 0.5rem;">Private Questions</p>
+                    <div style="font-size: 2rem; font-weight: 800; color: var(--error);" id="admin-stats-private">0</div>
+                </div>
+                <div class="card" style="padding: 1.5rem; border: 1px solid var(--border);">
+                    <p class="text-muted" style="font-size: 0.9rem; margin-bottom: 0.5rem;">Total Users</p>
+                    <div style="font-size: 2rem; font-weight: 800; color: var(--success);" id="admin-stats-users">0</div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 2rem; margin-bottom: 3rem;">
+                <h2 style="color: var(--text-main); margin-bottom: 1.5rem;">Quick Actions</h2>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                    <button id="admin-btn-add-question" class="btn btn-primary" style="padding: 0.75rem 1.5rem;">➕ Add Question</button>
+                    <button id="admin-btn-edit-question" class="btn btn-secondary" style="padding: 0.75rem 1.5rem;">✏️ Edit Question</button>
+                    <button id="admin-btn-manage-access" class="btn btn-secondary" style="padding: 0.75rem 1.5rem;">👥 Manage Access</button>
+                </div>
+            </div>
+
+            <!-- Questions List Table -->
+            <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 2rem;">
+                <h2 style="color: var(--text-main); margin-bottom: 1.5rem;">All Questions</h2>
+                
+                <!-- Filters -->
+                <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                    <select id="admin-filter-subject" style="padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                        <option value="">All Subjects</option>
+                        <option value="Communications">Communications</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Power Systems">Power Systems</option>
+                        <option value="Control Systems">Control Systems</option>
+                        <option value="Digital Systems">Digital Systems</option>
+                        <option value="Signal Processing">Signal Processing</option>
+                        <option value="Electromagnetics">Electromagnetics</option>
+                    </select>
+                    <select id="admin-filter-visibility" style="padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                        <option value="">All Visibility</option>
+                        <option value="public">Public Only</option>
+                        <option value="private">Private Only</option>
+                    </select>
+                </div>
+
+                <!-- Questions Table -->
+                <div style="overflow-x: auto;">
+                    <table id="admin-questions-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid var(--border);">
+                                <th style="padding: 1rem; text-align: left; color: var(--text-main); font-weight: 600;">Question</th>
+                                <th style="padding: 1rem; text-align: left; color: var(--text-main); font-weight: 600;">Subject</th>
+                                <th style="padding: 1rem; text-align: center; color: var(--text-main); font-weight: 600;">Visibility</th>
+                                <th style="padding: 1rem; text-align: center; color: var(--text-main); font-weight: 600;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-questions-tbody">
+                            <tr style="border-bottom: 1px solid var(--border);">
+                                <td colspan="4" style="padding: 2rem; text-align: center; color: var(--text-muted);">No questions yet. <a href="#" id="admin-add-first-question" style="color: var(--primary); text-decoration: underline; cursor: pointer;">Add one now</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </main>
 
     <footer style="margin-top: auto; border-top: 1px solid var(--border); padding: 2rem 0; text-align: center;">

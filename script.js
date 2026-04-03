@@ -343,6 +343,10 @@ let currentUser = null;
 let currentUserProfile = null; // In-memory cache of current user's profile from Firestore
 let allUsers = JSON.parse(localStorage.getItem('eceUsers')) || {};
 
+// Admin system
+let isAdmin = false;
+const ADMIN_EMAIL = 'fernandojoselbailon@iskolarngbayan.pup.edu.ph'; // Your admin email - update as needed
+
 // Load current user from session
 function loadCurrentUser() {
     const sessionUser = JSON.parse(localStorage.getItem('eceCurrentSession'));
@@ -519,6 +523,11 @@ function handleLogin() {
             if (userData) {
                 currentUser = { id: firebaseUser.uid, name: userData.name, email: firebaseUser.email };
                 currentUserProfile = userData; // Cache user profile
+                
+                // Check if user is admin
+                isAdmin = firebaseUser.email === ADMIN_EMAIL;
+                console.log(`🔐 Admin status: ${isAdmin ? '✅ IS ADMIN' : '❌ Regular user'}`);
+                
                 localStorage.setItem('eceCurrentSession', JSON.stringify(currentUser));
                 
                 // Save session to Firebase
@@ -645,6 +654,11 @@ function handleRegister() {
             // Auto-login the new user
             currentUser = { id: firebaseUser.uid, name: name, email: email };
             currentUserProfile = userData; // Cache user profile
+            
+            // Check if this is the admin account
+            isAdmin = email === ADMIN_EMAIL;
+            console.log(`🔐 Admin status on registration: ${isAdmin ? '✅ IS ADMIN' : '❌ Regular user'}`);
+            
             localStorage.setItem('eceCurrentSession', JSON.stringify(currentUser));
             
             // Save session to Firebase
@@ -706,6 +720,12 @@ function updateUIAfterLogin() {
     document.getElementById('user-short-name').textContent = currentUser.name.split(' ')[0];
     document.getElementById('user-menu-name').textContent = currentUser.name;
     document.getElementById('user-menu-email').textContent = currentUser.email;
+    
+    // Show admin nav item if user is admin
+    const adminNavItem = document.getElementById('admin-nav-item');
+    if (adminNavItem) {
+        adminNavItem.style.display = isAdmin ? 'block' : 'none';
+    }
     
     updateHeroButtons();
     updateGuestBanner();
@@ -903,6 +923,8 @@ navLinks.forEach(link => {
                 renderAnalytics();
                 renderPerformanceTrends();
                 initializeTrendFilters();
+            } else if (targetId === 'admin' && isAdmin) {
+                renderAdminDashboard();
             }
         }
     });
@@ -3081,6 +3103,224 @@ profileSaveBtn.addEventListener('click', () => {
     alert('Preferences saved successfully!');
 });
 
+// ===== ADMIN SYSTEM FUNCTIONS =====
+
+// Update question visibility (public/private)
+async function updateQuestionVisibility(questionId, visibility, assignedToUsers = []) {
+    console.log(`🔐 Updating question ${questionId} visibility to: ${visibility}`, assignedToUsers);
+    
+    if (!currentUser || !isAdmin) {
+        showNotification('Only admins can update question visibility', 'error');
+        return;
+    }
+    
+    // Find and update the question in eceDB
+    let found = false;
+    for (const subject in eceDB) {
+        for (const course of eceDB[subject].courses || []) {
+            for (const question of course.questions || []) {
+                if (question.id === questionId) {
+                    question.visibility = visibility;
+                    question.assignedTo = visibility === 'private' ? assignedToUsers : [];
+                    found = true;
+                    break;
+                }
+            }
+            if (found) break;
+        }
+        if (found) break;
+    }
+    
+    if (found) {
+        // Save to localStorage
+        saveExamData(eceDB);
+        // Save to Firebase
+        await saveUserDataToFirestore(currentUser.id, eceDB);
+        showNotification(`Question visibility updated to ${visibility}`, 'success');
+        console.log(`✅ Question ${questionId} visibility updated`);
+        renderAdminDashboard();
+    } else {
+        showNotification('Question not found', 'error');
+    }
+}
+
+// Assign question to specific users
+async function assignQuestionToUsers(questionId, userIds) {
+    console.log(`👥 Assigning question ${questionId} to users:`, userIds);
+    
+    if (!currentUser || !isAdmin) {
+        showNotification('Only admins can assign questions', 'error');
+        return;
+    }
+    
+    // Find and update the question
+    let found = false;
+    for (const subject in eceDB) {
+        for (const course of eceDB[subject].courses || []) {
+            for (const question of course.questions || []) {
+                if (question.id === questionId) {
+                    question.assignedTo = userIds;
+                    question.visibility = userIds.length > 0 ? 'private' : 'public';
+                    found = true;
+                    break;
+                }
+            }
+            if (found) break;
+        }
+        if (found) break;
+    }
+    
+    if (found) {
+        saveExamData(eceDB);
+        await saveUserDataToFirestore(currentUser.id, eceDB);
+        showNotification(`Question assigned to ${userIds.length} user(s)`, 'success');
+        renderAdminDashboard();
+    }
+}
+
+// Render admin dashboard
+function renderAdminDashboard() {
+    if (!isAdmin) return;
+    
+    console.log('📊 Rendering admin dashboard...');
+    
+    // Update statistics
+    let totalQuestions = 0;
+    let publicQuestions = 0;
+    let privateQuestions = 0;
+    
+    for (const subject in eceDB) {
+        for (const course of eceDB[subject].courses || []) {
+            for (const question of course.questions || []) {
+                totalQuestions++;
+                if (question.visibility === 'public' || !question.visibility) {
+                    publicQuestions++;
+                } else if (question.visibility === 'private') {
+                    privateQuestions++;
+                }
+            }
+        }
+    }
+    
+    document.getElementById('admin-stats-total').textContent = totalQuestions;
+    document.getElementById('admin-stats-public').textContent = publicQuestions;
+    document.getElementById('admin-stats-private').textContent = privateQuestions;
+    // Count unique users - for now, just count all users
+    const uniqueUsers = Object.keys(allUsers).length;
+    document.getElementById('admin-stats-users').textContent = uniqueUsers;
+    
+    // Render questions table
+    const tbody = document.getElementById('admin-questions-tbody');
+    if (!tbody) return;
+    
+    tbody.innerHTML = '';
+    
+    let hasQuestions = false;
+    for (const subject in eceDB) {
+        for (const course of eceDB[subject].courses || []) {
+            for (const question of course.questions || []) {
+                hasQuestions = true;
+                const visibility = question.visibility || 'public';
+                const visibilityBadge = visibility === 'public' 
+                    ? '🌐 Public' 
+                    : `🔒 Private (${(question.assignedTo || []).length} users)`;
+                
+                const row = document.createElement('tr');
+                row.style.borderBottom = '1px solid var(--border)';
+                row.innerHTML = `
+                    <td style="padding: 1rem; max-width: 300px; overflow: hidden; text-overflow: ellipsis;">${question.question.substring(0, 60)}...</td>
+                    <td style="padding: 1rem;">${subject}</td>
+                    <td style="padding: 1rem; text-align: center;">${visibilityBadge}</td>
+                    <td style="padding: 1rem; text-align: center;">
+                        <button class="admin-btn-manage-question" data-question-id="${question.id}" data-subject="${subject}" style="padding: 0.5rem 1rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem; margin-right: 0.5rem;">Manage</button>
+                        <button class="admin-btn-delete-question" data-question-id="${question.id}" data-subject="${subject}" style="padding: 0.5rem 1rem; background: var(--error); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;">Delete</button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            }
+        }
+    }
+    
+    if (!hasQuestions) {
+        tbody.innerHTML = '<tr style="border-bottom: 1px solid var(--border);"><td colspan="4" style="padding: 2rem; text-align: center; color: var(--text-muted);">No questions yet. Add one using the form above.</td></tr>';
+    }
+    
+    // Attach event listeners for manage buttons
+    document.querySelectorAll('.admin-btn-manage-question').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const questionId = btn.dataset.questionId;
+            showAdminQuestionModal(questionId);
+        });
+    });
+    
+    // Attach event listeners for delete buttons
+    document.querySelectorAll('.admin-btn-delete-question').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const questionId = btn.dataset.questionId;
+            if (confirm('Are you sure you want to delete this question?')) {
+                deleteQuestion(questionId);
+            }
+        });
+    });
+}
+
+function showAdminQuestionModal(questionId) {
+    // Find the question
+    let question = null;
+    let subjectName = '';
+    let courseName = '';
+    
+    for (const subject in eceDB) {
+        for (const course of eceDB[subject].courses || []) {
+            for (const q of course.questions || []) {
+                if (q.id === questionId) {
+                    question = q;
+                    subjectName = subject;
+                    courseName = course.name;
+                    break;
+                }
+            }
+            if (question) break;
+        }
+        if (question) break;
+    }
+    
+    if (!question) return;
+    
+    console.log(`📋 Opening question modal for:`, question);
+    
+    const visibility = question.visibility || 'public';
+    const assignedTo = question.assignedTo || [];
+    
+    // Show a simple prompt
+    const newVisibility = prompt(
+        `Set visibility for: "${question.question.substring(0, 50)}..."\n\nEnter 'public' or 'private':`,
+        visibility
+    );
+    
+    if (newVisibility && (newVisibility === 'public' || newVisibility === 'private')) {
+        updateQuestionVisibility(questionId, newVisibility);
+    }
+}
+
+function deleteQuestion(questionId) {
+    console.log(`🗑️ Deleting question ${questionId}...`);
+    
+    for (const subject in eceDB) {
+        for (const course of eceDB[subject].courses || []) {
+            const index = (course.questions || []).findIndex(q => q.id === questionId);
+            if (index > -1) {
+                course.questions.splice(index, 1);
+                saveExamData(eceDB);
+                saveUserDataToFirestore(currentUser.id, eceDB);
+                showNotification('Question deleted successfully', 'success');
+                renderAdminDashboard();
+                return;
+            }
+        }
+    }
+}
+
 // Initialize visuals
 document.addEventListener('DOMContentLoaded', async () => {
     // Load user first, BEFORE rendering anything
@@ -3112,6 +3352,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     
     updateHeroButtons();
+    
+    // Initialize admin panel if user is admin
+    if (isAdmin) {
+        console.log('🔐 Initializing admin panel...');
+        renderAdminDashboard();
+        
+        // Attach admin button event listeners
+        document.getElementById('admin-btn-add-question').addEventListener('click', () => {
+            document.querySelector('.nav-item-link[data-target="subjects"]').click();
+            showNotification('Navigate to Modules to add a question', 'info');
+        });
+        
+        document.getElementById('admin-btn-edit-question').addEventListener('click', () => {
+            showNotification('Click "Manage" on any question in the table below', 'info');
+        });
+        
+        document.getElementById('admin-btn-manage-access').addEventListener('click', () => {
+            showNotification('Use the "Manage" button on questions to control visibility', 'info');
+        });
+        
+        // Attach filter listeners
+        document.getElementById('admin-filter-subject').addEventListener('change', () => {
+            renderAdminDashboard(); // Re-render with filtered data
+        });
+        
+        document.getElementById('admin-filter-visibility').addEventListener('change', () => {
+            renderAdminDashboard(); // Re-render with filtered data
+        });
+    }
     
     if (currentUser) {
         renderAnalytics();
