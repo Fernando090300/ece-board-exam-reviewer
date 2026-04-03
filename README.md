@@ -23,6 +23,22 @@ The primary purpose of this project is to simulate real-world ECE board exam con
 
 ## VERSION HISTORY
 
+### v5.5 (April 3, 2026) - *Symmetrical Course Layout*
+- **Summary:** Improved the course management view layout for better visual balance and symmetry between "Your Courses" and "Assigned Courses" sections.
+- **Features Modified:**
+  - **Column Width:** Changed grid layout from `1fr 2fr` (unequal) to `1fr 1fr` (equal width) for both course sections
+  - **Card Height:** Unified card height to `220px` min-height for both user and assigned courses (previously `160px` for user courses and `280px` for assigned courses)
+  - **Visual Result:** Perfect symmetrical layout with equal proportions on both sides of the screen
+- **Impact:** Much cleaner, more professional appearance with balanced visual weight on both columns
+
+### v5.4 (April 3, 2026) - *Course Card Layout Redesign*
+- **Summary:** Improved the course cards layout to display as horizontal rectangles instead of squares for better visual balance and space utilization.
+- **Features Modified:**
+  - **Grid Layout:** Changed `.courses-grid` from a responsive auto-fill layout to a fixed 2-column grid (`grid-template-columns: repeat(2, 1fr)`)
+  - **Card Aspect Ratio:** Applied `aspect-ratio: 3 / 1.2` to `.course-card` to create horizontal rectangles with significantly wider width compared to height
+  - **Visual Result:** Course cards now properly display as extended horizontal rectangles with better proportions for the course information and action buttons
+- **Impact:** Enhanced UI/UX for the course management view, making better use of screen space and improving readability
+
 ### v5.3 (April 1, 2026) - *LaTeX Support & Enhanced Import Format*
 - **Summary:** Added mathematical notation support via MathJax and upgraded the bulk text import format for better standardization and clarity.
 - **Features Modified:**
