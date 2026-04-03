@@ -1682,6 +1682,26 @@ function renderAdminLessonCard(lesson, subject) {
     };
     actionDiv.appendChild(editBtn);
     
+    const publishBtn = document.createElement('button');
+    publishBtn.innerHTML = lesson.isPublished ? '🔓 Published' : '🔒 Private';
+    publishBtn.style.cssText = `
+        flex: 1;
+        padding: 0.6rem 1rem;
+        background: ${lesson.isPublished ? '#28a745' : '#999'};
+        color: white;
+        border: none;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    `;
+    publishBtn.onclick = (e) => {
+        e.stopPropagation();
+        toggleLessonPublish(lesson, subject, publishBtn);
+    };
+    actionDiv.appendChild(publishBtn);
+    
     const deleteBtn = document.createElement('button');
     deleteBtn.innerHTML = 'Delete';
     deleteBtn.style.cssText = `
@@ -1716,7 +1736,7 @@ function editAdminLessonName(lesson, subject) {
 
 function deleteAdminLesson(lesson, subject) {
     if (confirm(`Are you sure you want to delete "${lesson.title}"?`)) {
-        db.collection('examData').doc(currentUser.uid).update({
+        db.collection('examData').doc(currentUser.id).update({
             [`${subject}.lessons`]: firebase.firestore.FieldValue.arrayRemove(lesson)
         }).then(() => {
             showNotification(`Lesson deleted`, 'success', 2000);
@@ -1726,6 +1746,30 @@ function deleteAdminLesson(lesson, subject) {
             console.error('Delete error:', error);
         });
     }
+}
+
+function toggleLessonPublish(lesson, subject, buttonElement) {
+    // Toggle the published status
+    lesson.isPublished = !lesson.isPublished;
+    
+    // Update in Firebase
+    db.collection('examData').doc(currentUser.id).update({
+        [`${subject}.lessons`]: firebase.firestore.FieldValue.arrayRemove({...lesson, isPublished: !lesson.isPublished})
+    }).then(() => {
+        // Add the updated lesson
+        return db.collection('examData').doc(currentUser.id).update({
+            [`${subject}.lessons`]: firebase.firestore.FieldValue.arrayUnion(lesson)
+        });
+    }).then(() => {
+        const status = lesson.isPublished ? 'Published' : 'Private';
+        showNotification(`Lesson "${lesson.title}" is now ${status}`, 'success', 2000);
+        renderAdminLessons(subject);
+    }).catch(error => {
+        showNotification('Failed to update lesson visibility', 'error', 2000);
+        console.error('Publish toggle error:', error);
+        // Revert the change if it fails
+        lesson.isPublished = !lesson.isPublished;
+    });
 }
 
 function renderLessons(subject) {
@@ -1747,7 +1791,7 @@ async function getAccessibleLessons(subject) {
     // Start with user's own lessons
     let allLessons = JSON.parse(JSON.stringify(eceDB[subject].lessons || []));
     
-    // If logged in, also fetch admin's lessons from Firebase
+    // If logged in, also fetch admin's lessons from Firebase (only published ones)
     if (currentUser && db) {
         try {
             const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
@@ -1759,9 +1803,11 @@ async function getAccessibleLessons(subject) {
                 if (adminExamDataSnap.exists) {
                     const adminData = adminExamDataSnap.data();
                     
-                    // Get admin's lessons for this subject
+                    // Get admin's PUBLISHED lessons for this subject
                     if (adminData[subject] && adminData[subject].lessons) {
-                        const adminLessons = adminData[subject].lessons.filter(lesson => lesson.isAdmin === true);
+                        const adminLessons = adminData[subject].lessons.filter(lesson => 
+                            lesson.isAdmin === true && lesson.isPublished === true
+                        );
                         allLessons = allLessons.concat(adminLessons);
                     }
                 }
@@ -2139,6 +2185,7 @@ if (saveLessonBtn) {
                     pdfName: null,
                     pdfId: null,
                     isAdmin: true,
+                    isPublished: false,
                     createdAt: new Date().toISOString()
                 };
                 
