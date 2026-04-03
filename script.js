@@ -1210,12 +1210,12 @@ function renderCourses() {
                 flex-direction: column;
                 justify-content: space-between;
                 align-items: flex-start;
-                padding: 2rem;
-                min-height: 300px;
+                padding: 1.5rem;
+                min-height: 200px;
                 height: 100%;
                 background: linear-gradient(135deg, var(--card-bg) 0%, rgba(255,165,0,0.05) 100%);
                 border: 2px solid var(--border);
-                border-radius: var(--radius-lg);
+                border-radius: 15px;
                 cursor: pointer;
                 transition: all 0.3s ease;
                 position: relative;
@@ -1223,7 +1223,7 @@ function renderCourses() {
             
             card.onmouseenter = () => {
                 card.style.borderColor = isAdminCourse ? 'var(--accent)' : 'var(--primary)';
-                card.style.transform = 'translateY(-4px)';
+                card.style.transform = 'translateY(-2px)';
                 card.style.boxShadow = `0 8px 16px rgba(${isAdminCourse ? '255,165,0' : '100,150,255'},0.2)`;
             };
             
@@ -1235,23 +1235,23 @@ function renderCourses() {
             
             // Header section with title
             const headerDiv = document.createElement('div');
-            headerDiv.style.cssText = 'width: 100%; margin-bottom: 1.5rem;';
+            headerDiv.style.cssText = 'width: 100%; margin-bottom: 1rem;';
             
             const titleDiv = document.createElement('h4');
             titleDiv.textContent = course.title;
-            titleDiv.style.cssText = 'font-size: 1.5rem; font-weight: 700; color: var(--text-main); margin: 0; word-break: break-word; line-height: 1.3;';
+            titleDiv.style.cssText = 'font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin: 0; word-break: break-word; line-height: 1.2;';
             headerDiv.appendChild(titleDiv);
             
             // Question count badge
             const badgeDiv = document.createElement('div');
             badgeDiv.style.cssText = `
                 display: inline-block;
-                margin-top: 1rem;
-                padding: 0.75rem 1.25rem;
+                margin-top: 0.75rem;
+                padding: 0.5rem 1rem;
                 background: ${isAdminCourse ? 'rgba(255,165,0,0.15)' : 'rgba(100,150,255,0.15)'};
                 color: ${isAdminCourse ? 'var(--accent)' : 'var(--primary)'};
-                border-radius: 1rem;
-                font-size: 1rem;
+                border-radius: 0.75rem;
+                font-size: 0.9rem;
                 font-weight: 700;
             `;
             badgeDiv.textContent = `${course.questions.length} Question${course.questions.length !== 1 ? 's' : ''}`;
@@ -1266,7 +1266,7 @@ function renderCourses() {
             
             // Action buttons
             const actionDiv = document.createElement('div');
-            actionDiv.style.cssText = 'display: flex; gap: 1rem; width: 100%;';
+            actionDiv.style.cssText = 'display: flex; gap: 0.8rem; width: 100%;';
             
             // Only show edit/delete buttons for user's own courses
             if (!isAdminCourse) {
@@ -1274,17 +1274,17 @@ function renderCourses() {
                 editBtn.innerHTML = '✏️ Edit';
                 editBtn.style.cssText = `
                     flex: 1;
-                    padding: 0.85rem 1.25rem;
+                    padding: 0.6rem 1rem;
                     background: var(--primary);
                     color: white;
                     border: none;
                     border-radius: var(--radius);
                     cursor: pointer;
                     font-weight: 700;
-                    font-size: 1rem;
-                    transition: background 0.2s;
+                    font-size: 0.9rem;
+                    transition: all 0.2s;
                 `;
-                editBtn.onmouseover = () => editBtn.style.opacity = '0.9';
+                editBtn.onmouseover = () => editBtn.style.opacity = '0.85';
                 editBtn.onmouseout = () => editBtn.style.opacity = '1';
                 editBtn.onclick = (e) => {
                     e.stopPropagation();
@@ -1295,17 +1295,17 @@ function renderCourses() {
                 deleteBtn.innerHTML = '🗑️ Delete';
                 deleteBtn.style.cssText = `
                     flex: 1;
-                    padding: 0.85rem 1.25rem;
+                    padding: 0.6rem 1rem;
                     background: var(--error);
                     color: white;
                     border: none;
                     border-radius: var(--radius);
                     cursor: pointer;
                     font-weight: 700;
-                    font-size: 1rem;
-                    transition: background 0.2s;
+                    font-size: 0.9rem;
+                    transition: all 0.2s;
                 `;
-                deleteBtn.onmouseover = () => deleteBtn.style.opacity = '0.9';
+                deleteBtn.onmouseover = () => deleteBtn.style.opacity = '0.85';
                 deleteBtn.onmouseout = () => deleteBtn.style.opacity = '1';
                 deleteBtn.onclick = (e) => {
                     e.stopPropagation();
@@ -1319,17 +1319,17 @@ function renderCourses() {
                 openBtn.innerHTML = '📖 Open';
                 openBtn.style.cssText = `
                     width: 100%;
-                    padding: 0.85rem 1.25rem;
+                    padding: 0.6rem 1rem;
                     background: var(--accent);
                     color: white;
                     border: none;
                     border-radius: var(--radius);
                     cursor: pointer;
                     font-weight: 700;
-                    font-size: 1rem;
-                    transition: background 0.2s;
+                    font-size: 0.9rem;
+                    transition: all 0.2s;
                 `;
-                openBtn.onmouseover = () => openBtn.style.opacity = '0.9';
+                openBtn.onmouseover = () => openBtn.style.opacity = '0.85';
                 openBtn.onmouseout = () => openBtn.style.opacity = '1';
                 openBtn.onclick = (e) => {
                     e.stopPropagation();
