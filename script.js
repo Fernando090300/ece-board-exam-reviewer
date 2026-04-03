@@ -3765,42 +3765,77 @@ function showManageAccessModal() {
     
     // Save handler
     document.getElementById('admin-manage-access-save-btn').onclick = async () => {
+        console.log('📋 Manage Access Save clicked');
+        console.log('Selected courses:', Array.from(selectedCourses));
+        
         if (selectedCourses.size === 0) {
             showNotification('Please select at least one course', 'error');
+            console.warn('❌ No courses selected');
             return;
         }
         
         const emailsText = document.getElementById('admin-user-emails').value;
+        console.log('📧 Raw emails text:', emailsText);
+        
         const userEmails = emailsText.split('\n').map(e => e.trim().toLowerCase()).filter(e => e);
+        console.log('✉️ Parsed emails:', userEmails);
         
         if (userEmails.length === 0) {
             showNotification('Please enter at least one user email', 'error');
+            console.warn('❌ No emails provided');
             return;
         }
         
         // Assign all questions in selected courses to the users
         let questionsAssigned = 0;
+        let coursesFound = 0;
+        
         selectedCourses.forEach(courseId => {
+            console.log(`🔍 Looking for course ${courseId}...`);
             for (const subject in eceDB) {
                 const course = eceDB[subject].courses.find(c => c.id === courseId);
                 if (course) {
+                    console.log(`✅ Found course "${course.title}" in ${subject}`);
+                    coursesFound++;
                     for (const q of course.questions || []) {
+                        console.log(`   📌 Assigning question "${q.question?.substring(0, 40)}..."`);
                         q.visibility = 'private';
                         q.assignedTo = userEmails;
                         questionsAssigned++;
                     }
+                } else {
+                    console.log(`   ❌ Course not found in ${subject}`);
                 }
             }
         });
         
-        saveExamData(eceDB);
-        if (currentUser) {
-            await saveUserDataToFirestore(currentUser.id, eceDB);
+        console.log('📊 Summary:', { coursesFound, questionsAssigned, usersCount: userEmails.length });
+        
+        if (questionsAssigned === 0) {
+            showNotification('No questions found in selected courses', 'error');
+            console.error('❌ No questions were assigned');
+            return;
         }
-        showNotification(`${questionsAssigned} question(s) in ${selectedCourses.size} course(s) assigned to ${userEmails.length} user(s)`, 'success');
-        modal.classList.add('hidden');
-        selectedCourses.clear();
-        renderAdminDashboard();
+        
+        try {
+            console.log('💾 Saving to localStorage...');
+            saveExamData(eceDB);
+            
+            if (currentUser) {
+                console.log('☁️ Saving to Firebase...');
+                await saveUserDataToFirestore(currentUser.id, eceDB);
+                console.log('✅ Firebase save complete');
+            }
+            
+            showNotification(`✅ ${questionsAssigned} question(s) in ${coursesFound} course(s) assigned to ${userEmails.length} user(s)`, 'success');
+            console.log('🎉 Assignment successful!');
+            modal.classList.add('hidden');
+            selectedCourses.clear();
+            renderAdminDashboard();
+        } catch (error) {
+            console.error('❌ Error during assignment:', error);
+            showNotification('Error during assignment: ' + error.message, 'error');
+        }
     };
     
     document.getElementById('admin-manage-access-cancel-btn').onclick = () => {
