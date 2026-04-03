@@ -1040,6 +1040,47 @@
                     </table>
                 </div>
             </div>
+
+            <!-- Lessons List Table -->
+            <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 2rem; margin-top: 3rem;">
+                <h2 style="color: var(--text-main); margin-bottom: 1.5rem;">All Lessons</h2>
+                
+                <!-- Filters -->
+                <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                    <select id="admin-lessons-filter-subject" style="padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                        <option value="">All Subjects</option>
+                        <option value="Mathematics">Mathematics</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="GEAS">GEAS</option>
+                        <option value="EST">EST</option>
+                    </select>
+                    <select id="admin-lessons-filter-visibility" style="padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                        <option value="">All Status</option>
+                        <option value="published">Published Only</option>
+                        <option value="private">Private Only</option>
+                    </select>
+                </div>
+
+                <!-- Lessons Table -->
+                <div style="overflow-x: auto;">
+                    <table id="admin-lessons-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid var(--border);">
+                                <th style="padding: 1rem; text-align: left; color: var(--text-main); font-weight: 600;">Lesson Title</th>
+                                <th style="padding: 1rem; text-align: left; color: var(--text-main); font-weight: 600;">Subject</th>
+                                <th style="padding: 1rem; text-align: center; color: var(--text-main); font-weight: 600;">Status</th>
+                                <th style="padding: 1rem; text-align: center; color: var(--text-main); font-weight: 600;">PDF</th>
+                                <th style="padding: 1rem; text-align: center; color: var(--text-main); font-weight: 600;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-lessons-tbody">
+                            <tr style="border-bottom: 1px solid var(--border);">
+                                <td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-muted);">No lessons yet.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </main>
 

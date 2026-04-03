@@ -1772,6 +1772,63 @@ function toggleLessonPublish(lesson, subject, buttonElement) {
     });
 }
 
+// Admin dashboard version - toggles by ID
+function adminToggleLessonPublish(lessonId, subject) {
+    db.collection('examData').doc(currentUser.id).get().then(doc => {
+        if (doc.exists) {
+            const adminData = doc.data();
+            if (adminData[subject] && adminData[subject].lessons) {
+                const lesson = adminData[subject].lessons.find(l => l.id === lessonId);
+                if (lesson) {
+                    lesson.isPublished = !lesson.isPublished;
+                    
+                    db.collection('examData').doc(currentUser.id).update({
+                        [`${subject}.lessons`]: adminData[subject].lessons
+                    }).then(() => {
+                        const status = lesson.isPublished ? 'Published' : 'Private';
+                        showNotification(`Lesson "${lesson.title}" is now ${status}`, 'success', 2000);
+                        renderAdminDashboard();
+                    }).catch(error => {
+                        showNotification('Failed to update lesson visibility', 'error', 2000);
+                        console.error('Publish toggle error:', error);
+                    });
+                }
+            }
+        }
+    }).catch(error => {
+        console.error('Error fetching lesson:', error);
+        showNotification('Failed to update lesson', 'error', 2000);
+    });
+}
+
+// Admin dashboard version - deletes by ID
+function adminDeleteLesson(lessonId, subject) {
+    db.collection('examData').doc(currentUser.id).get().then(doc => {
+        if (doc.exists) {
+            const adminData = doc.data();
+            if (adminData[subject] && adminData[subject].lessons) {
+                const lesson = adminData[subject].lessons.find(l => l.id === lessonId);
+                if (lesson && confirm(`Are you sure you want to delete "${lesson.title}"?`)) {
+                    adminData[subject].lessons = adminData[subject].lessons.filter(l => l.id !== lessonId);
+                    
+                    db.collection('examData').doc(currentUser.id).update({
+                        [`${subject}.lessons`]: adminData[subject].lessons
+                    }).then(() => {
+                        showNotification(`Lesson deleted`, 'success', 2000);
+                        renderAdminDashboard();
+                    }).catch(error => {
+                        showNotification('Failed to delete lesson', 'error', 2000);
+                        console.error('Delete error:', error);
+                    });
+                }
+            }
+        }
+    }).catch(error => {
+        console.error('Error fetching lesson:', error);
+        showNotification('Failed to delete lesson', 'error', 2000);
+    });
+}
+
 function renderLessons(subject) {
     // Initialize eceDB lessons if not exists
     if (!eceDB[subject].lessons) {
@@ -4584,6 +4641,82 @@ function renderAdminDashboard() {
             }
         });
     });
+    
+    // Render lessons table
+    const lessonsTableBody = document.getElementById('admin-lessons-tbody');
+    if (lessonsTableBody) {
+        const lessonsSubjectFilter = document.getElementById('admin-lessons-filter-subject').value;
+        const lessonsVisibilityFilter = document.getElementById('admin-lessons-filter-visibility').value;
+        
+        lessonsTableBody.innerHTML = '';
+        
+        // Fetch lessons from Firebase
+        if (currentUser && db) {
+            db.collection('examData').doc(currentUser.id).get().then(doc => {
+                if (doc.exists) {
+                    const adminData = doc.data();
+                    let hasLessons = false;
+                    
+                    for (const subject in adminData) {
+                        // Skip if subject filter is applied and doesn't match
+                        if (lessonsSubjectFilter && subject !== lessonsSubjectFilter) continue;
+                        
+                        if (adminData[subject] && adminData[subject].lessons && Array.isArray(adminData[subject].lessons)) {
+                            for (const lesson of adminData[subject].lessons) {
+                                // Skip if visibility filter is applied and doesn't match
+                                if (lessonsVisibilityFilter === 'published' && !lesson.isPublished) continue;
+                                if (lessonsVisibilityFilter === 'private' && lesson.isPublished) continue;
+                                
+                                hasLessons = true;
+                                
+                                const isPublished = lesson.isPublished ? '🔓 Published' : '🔒 Private';
+                                const hasPDF = lesson.pdfUrl ? '✅ Yes' : '❌ No';
+                                
+                                const row = document.createElement('tr');
+                                row.style.borderBottom = '1px solid var(--border)';
+                                row.innerHTML = `
+                                    <td style="padding: 1rem; max-width: 300px; overflow: hidden; text-overflow: ellipsis;"><strong>${lesson.title || 'Untitled'}</strong></td>
+                                    <td style="padding: 1rem;">${subject}</td>
+                                    <td style="padding: 1rem; text-align: center;">${isPublished}</td>
+                                    <td style="padding: 1rem; text-align: center;">${hasPDF}</td>
+                                    <td style="padding: 1rem; text-align: center;">
+                                        <button class="admin-btn-lesson-publish" data-lesson-id="${lesson.id}" data-subject="${subject}" style="padding: 0.5rem 1rem; background: ${lesson.isPublished ? '#666' : '#28a745'}; color: white; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem; margin-right: 0.5rem;">${lesson.isPublished ? 'Unpublish' : 'Publish'}</button>
+                                        <button class="admin-btn-lesson-delete" data-lesson-id="${lesson.id}" data-subject="${subject}" style="padding: 0.5rem 1rem; background: var(--error); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;">Delete</button>
+                                    </td>
+                                `;
+                                lessonsTableBody.appendChild(row);
+                            }
+                        }
+                    }
+                    
+                    if (!hasLessons) {
+                        lessonsTableBody.innerHTML = '<tr style="border-bottom: 1px solid var(--border);"><td colspan="5" style="padding: 2rem; text-align: center; color: var(--text-muted);">No lessons match your filters.</td></tr>';
+                    }
+                    
+                    // Attach event listeners for publish buttons
+                    document.querySelectorAll('.admin-btn-lesson-publish').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const lessonId = btn.dataset.lessonId;
+                            const subject = btn.dataset.subject;
+                            adminToggleLessonPublish(lessonId, subject);
+                        });
+                    });
+                    
+                    // Attach event listeners for delete buttons
+                    document.querySelectorAll('.admin-btn-lesson-delete').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            const lessonId = btn.dataset.lessonId;
+                            const subject = btn.dataset.subject;
+                            adminDeleteLesson(lessonId, subject);
+                        });
+                    });
+                }
+            }).catch(error => {
+                console.error('Error loading admin lessons:', error);
+                lessonsTableBody.innerHTML = '<tr style="border-bottom: 1px solid var(--border);"><td colspan="5" style="padding: 2rem; text-align: center; color: var(--error);">Error loading lessons</td></tr>';
+            });
+        }
+    }
 }
 
 // Manage all questions in a course at once
@@ -5084,6 +5217,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         
         document.getElementById('admin-filter-visibility').addEventListener('change', () => {
+            renderAdminDashboard(); // Re-render with filtered data
+        });
+        
+        // Attach lessons filter listeners
+        document.getElementById('admin-lessons-filter-subject').addEventListener('change', () => {
+            renderAdminDashboard(); // Re-render with filtered data
+        });
+        
+        document.getElementById('admin-lessons-filter-visibility').addEventListener('change', () => {
             renderAdminDashboard(); // Re-render with filtered data
         });
     }
