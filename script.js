@@ -1074,14 +1074,40 @@ const importStatus = document.getElementById('import-status');
 const selectAllBtn = document.getElementById('select-all-btn');
 const deleteSelectedBtn = document.getElementById('delete-selected-btn');
 
+// Lessons Studio DOM Elements
+const lessonsStudio = document.getElementById('lessons-studio');
+const backToSubjectsLessonsBtn = document.getElementById('back-to-subjects-lessons');
+const studioLessonsTitle = document.getElementById('studio-lessons-title');
+const createLessonBtn = document.getElementById('create-lesson-btn');
+const lessonsList = document.getElementById('lessons-list');
+const lessonsEmpty = document.getElementById('lessons-empty');
+const lessonModal = document.getElementById('lesson-modal');
+const lessonNameInput = document.getElementById('lesson-name-input');
+const saveLessonBtn = document.getElementById('save-lesson-btn');
+const cancelLessonBtn = document.getElementById('cancel-lesson-btn');
+const pdfViewerModal = document.getElementById('pdf-viewer-modal');
+const pdfViewerIframe = document.getElementById('pdf-viewer-iframe');
+const pdfViewerTitle = document.getElementById('pdf-viewer-title');
+const closePdfViewerBtn = document.getElementById('close-pdf-viewer');
+
 // 1. Navigation Flow within Studio
-subjectCards.forEach(card => {
-    card.addEventListener('click', () => {
-        activeSubject = card.getAttribute('data-subject');
+// Removed old subject card click listener - now only Questions/Lessons buttons are clickable
+document.querySelectorAll('.subject-questions-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        activeSubject = btn.getAttribute('data-subject');
         studioModuleTitle.textContent = activeSubject + " Module Studio";
         subjectsLanding.classList.add('hidden');
         moduleStudio.classList.remove('hidden');
         renderCourses();
+    });
+});
+
+document.querySelectorAll('.subject-lessons-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const subject = btn.getAttribute('data-subject');
+        openLessonsStudio(subject);
     });
 });
 
@@ -1266,62 +1292,16 @@ function renderCourses() {
             
             // Action buttons
             const actionDiv = document.createElement('div');
-            actionDiv.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; width: 100%;';
+            actionDiv.style.cssText = 'display: flex; gap: 0.8rem; width: 100%;';
             
-            // Questions button (for all courses)
-            const questionsBtn = document.createElement('button');
-            questionsBtn.innerHTML = '❓ Questions';
-            questionsBtn.style.cssText = `
-                width: 100%;
-                padding: 0.6rem 1rem;
-                background: var(--primary);
-                color: white;
-                border: none;
-                border-radius: var(--radius);
-                cursor: pointer;
-                font-weight: 700;
-                font-size: 0.9rem;
-                transition: all 0.2s;
-            `;
-            questionsBtn.onmouseover = () => questionsBtn.style.opacity = '0.85';
-            questionsBtn.onmouseout = () => questionsBtn.style.opacity = '1';
-            questionsBtn.onclick = (e) => {
-                e.stopPropagation();
-                openCourseStudio(course);
-            };
-            actionDiv.appendChild(questionsBtn);
-            
-            // Lessons button (for all courses)
-            const lessonsBtn = document.createElement('button');
-            lessonsBtn.innerHTML = '📚 Lessons';
-            lessonsBtn.style.cssText = `
-                width: 100%;
-                padding: 0.6rem 1rem;
-                background: var(--accent);
-                color: white;
-                border: none;
-                border-radius: var(--radius);
-                cursor: pointer;
-                font-weight: 700;
-                font-size: 0.9rem;
-                transition: all 0.2s;
-            `;
-            lessonsBtn.onmouseover = () => lessonsBtn.style.opacity = '0.85';
-            lessonsBtn.onmouseout = () => lessonsBtn.style.opacity = '1';
-            lessonsBtn.onclick = (e) => {
-                e.stopPropagation();
-                openLessons(course);
-            };
-            actionDiv.appendChild(lessonsBtn);
-            
-            // Show edit/delete buttons for user's own courses only
+            // Only show edit/delete buttons for user's own courses
             if (!isAdminCourse) {
                 const editBtn = document.createElement('button');
                 editBtn.innerHTML = '✏️ Edit';
                 editBtn.style.cssText = `
-                    width: 100%;
+                    flex: 1;
                     padding: 0.6rem 1rem;
-                    background: #666;
+                    background: var(--primary);
                     color: white;
                     border: none;
                     border-radius: var(--radius);
@@ -1340,7 +1320,7 @@ function renderCourses() {
                 const deleteBtn = document.createElement('button');
                 deleteBtn.innerHTML = '🗑️ Delete';
                 deleteBtn.style.cssText = `
-                    width: 100%;
+                    flex: 1;
                     padding: 0.6rem 1rem;
                     background: var(--error);
                     color: white;
@@ -1360,6 +1340,28 @@ function renderCourses() {
                 
                 actionDiv.appendChild(editBtn);
                 actionDiv.appendChild(deleteBtn);
+            } else {
+                const openBtn = document.createElement('button');
+                openBtn.innerHTML = '📖 Open';
+                openBtn.style.cssText = `
+                    width: 100%;
+                    padding: 0.6rem 1rem;
+                    background: var(--accent);
+                    color: white;
+                    border: none;
+                    border-radius: var(--radius);
+                    cursor: pointer;
+                    font-weight: 700;
+                    font-size: 0.9rem;
+                    transition: all 0.2s;
+                `;
+                openBtn.onmouseover = () => openBtn.style.opacity = '0.85';
+                openBtn.onmouseout = () => openBtn.style.opacity = '1';
+                openBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    openCourseStudio(course);
+                };
+                actionDiv.appendChild(openBtn);
             }
             
             card.appendChild(actionDiv);
@@ -1480,9 +1482,431 @@ function deleteCourse(course) {
 }
 
 function openLessons(course) {
-    console.log('📚 Opening lessons for:', course.title);
-    showNotification('Lessons viewer coming soon!', 'info', 2000);
-    // TODO: Implement PDF viewer for lessons
+    // This is the old function from course cards - keeping for reference
+    console.log('Course object lessons (not used):', course);
+}
+
+// ========== LESSONS STUDIO SECTION ==========
+
+function openLessonsStudio(subject) {
+    console.log('📚 Opening lessons studio for:', subject);
+    activeSubject = subject;
+    studioLessonsTitle.textContent = subject + ' - Lessons';
+    
+    subjectsLanding.classList.add('hidden');
+    lessonsStudio.classList.remove('hidden');
+    
+    renderLessons(subject);
+}
+
+function renderLessons(subject) {
+    lessonsList.innerHTML = '';
+    
+    // Initialize eceDB lessons if not exists
+    if (!eceDB[subject].lessons) {
+        eceDB[subject].lessons = [];
+    }
+    
+    const lessons = eceDB[subject].lessons;
+    
+    if (lessons.length === 0) {
+        lessonsEmpty.classList.remove('hidden');
+    } else {
+        lessonsEmpty.classList.add('hidden');
+    }
+    
+    // Create two-column layout (user lessons vs admin lessons)
+    const mainContainer = document.createElement('div');
+    mainContainer.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; width: 100%; max-width: 100%; align-items: start;';
+    
+    // Helper function to render lesson card
+    const renderLessonCard = (lesson, isAdminLesson = false) => {
+        const card = document.createElement('div');
+        card.className = 'lesson-card';
+        card.style.cssText = `
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 1.5rem;
+            min-height: 220px;
+            height: 100%;
+            aspect-ratio: 3 / 1.2;
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        `;
+        
+        card.onmouseenter = () => {
+            card.style.borderColor = isAdminLesson ? 'var(--accent)' : 'var(--primary)';
+            card.style.transform = 'translateY(-2px)';
+            card.style.boxShadow = `0 8px 16px rgba(${isAdminLesson ? '255,165,0' : '100,150,255'},0.2)`;
+        };
+        
+        card.onmouseleave = () => {
+            card.style.borderColor = 'var(--border)';
+            card.style.transform = 'translateY(0)';
+            card.style.boxShadow = 'none';
+        };
+        
+        // Header section with title
+        const headerDiv = document.createElement('div');
+        headerDiv.style.cssText = 'width: 100%; margin-bottom: 1rem;';
+        
+        const titleDiv = document.createElement('h4');
+        titleDiv.textContent = lesson.title || 'Untitled Lesson';
+        titleDiv.style.cssText = 'font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin: 0; word-break: break-word; line-height: 1.2;';
+        headerDiv.appendChild(titleDiv);
+        
+        // PDF status badge
+        const badgeDiv = document.createElement('div');
+        badgeDiv.style.cssText = `
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            background: rgba(120,120,120,0.2);
+            color: var(--text-main);
+            border-radius: 0.75rem;
+            font-size: 0.85rem;
+            font-weight: 700;
+            margin-top: 0.75rem;
+        `;
+        badgeDiv.textContent = lesson.pdfUrl ? 'View PDF' : 'No PDF';
+        headerDiv.appendChild(badgeDiv);
+        
+        card.appendChild(headerDiv);
+        
+        // Action buttons - Row 1
+        const actionDiv1 = document.createElement('div');
+        actionDiv1.style.cssText = 'display: flex; gap: 0.6rem; width: 100%;';
+        
+        // View/Delete PDF button
+        const viewBtn = document.createElement('button');
+        viewBtn.innerHTML = isAdminLesson ? 'Open' : 'Remove PDF';
+        viewBtn.style.cssText = `
+            flex: 1;
+            padding: 0.6rem 1rem;
+            background: ${isAdminLesson ? 'var(--accent)' : (lesson.pdfUrl ? 'var(--error)' : '#999')};
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            opacity: ${isAdminLesson || lesson.pdfUrl ? '1' : '0.6'};
+            pointer-events: ${isAdminLesson || lesson.pdfUrl ? 'auto' : 'none'};
+        `;
+        viewBtn.onmouseover = () => viewBtn.style.opacity = isAdminLesson || lesson.pdfUrl ? '0.85' : '0.6';
+        viewBtn.onmouseout = () => viewBtn.style.opacity = isAdminLesson || lesson.pdfUrl ? '1' : '0.6';
+        viewBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (isAdminLesson) {
+                // Admin lessons: Open PDF
+                if (lesson.pdfUrl) {
+                    viewPDF(lesson);
+                } else {
+                    showNotification('No PDF available.', 'warning', 2000);
+                }
+            } else {
+                // User lessons: Remove PDF
+                if (lesson.pdfUrl) {
+                    lesson.pdfUrl = null;
+                    lesson.pdfName = null;
+                    saveDB();
+                    renderLessons(activeSubject);
+                    showNotification('PDF removed.', 'success', 2000);
+                } else {
+                    showNotification('No PDF to remove.', 'warning', 2000);
+                }
+            }
+        };
+        actionDiv1.appendChild(viewBtn);
+        
+        // Upload/Delete button
+        const actionBtn = document.createElement('button');
+        actionBtn.innerHTML = isAdminLesson ? 'Delete' : 'Upload';
+        actionBtn.style.cssText = `
+            flex: 1;
+            padding: 0.6rem 1rem;
+            background: ${isAdminLesson ? 'var(--error)' : '#666'};
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        `;
+        actionBtn.onmouseover = () => actionBtn.style.opacity = '0.85';
+        actionBtn.onmouseout = () => actionBtn.style.opacity = '1';
+        actionBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (isAdminLesson) {
+                deleteLesson(lesson);
+            } else {
+                uploadPDF(lesson);
+            }
+        };
+        actionDiv1.appendChild(actionBtn);
+        
+        card.appendChild(actionDiv1);
+        
+        // Action buttons - Row 2 (for user lessons only)
+        if (!isAdminLesson) {
+            const actionDiv2 = document.createElement('div');
+            actionDiv2.style.cssText = 'display: flex; gap: 0.6rem; width: 100%; margin-top: 0.6rem;';
+            
+            const editBtn = document.createElement('button');
+            editBtn.innerHTML = 'Edit Name';
+            editBtn.style.cssText = `
+                flex: 1;
+                padding: 0.6rem 1rem;
+                background: #666;
+                color: white;
+                border: none;
+                border-radius: var(--radius);
+                cursor: pointer;
+                font-weight: 700;
+                font-size: 0.9rem;
+                transition: all 0.2s;
+            `;
+            editBtn.onmouseover = () => editBtn.style.opacity = '0.85';
+            editBtn.onmouseout = () => editBtn.style.opacity = '1';
+            editBtn.onclick = (e) => {
+                e.stopPropagation();
+                editLessonName(lesson);
+            };
+            actionDiv2.appendChild(editBtn);
+            
+            const deleteBtn = document.createElement('button');
+            deleteBtn.innerHTML = 'Delete';
+            deleteBtn.style.cssText = `
+                flex: 1;
+                padding: 0.6rem 1rem;
+                background: var(--error);
+                color: white;
+                border: none;
+                border-radius: var(--radius);
+                cursor: pointer;
+                font-weight: 700;
+                font-size: 0.9rem;
+                transition: all 0.2s;
+            `;
+            deleteBtn.onmouseover = () => deleteBtn.style.opacity = '0.85';
+            deleteBtn.onmouseout = () => deleteBtn.style.opacity = '1';
+            deleteBtn.onclick = (e) => {
+                e.stopPropagation();
+                deleteLesson(lesson);
+            };
+            actionDiv2.appendChild(deleteBtn);
+            
+            card.appendChild(actionDiv2);
+        }
+        
+        card.addEventListener('click', (e) => {
+            if (!e.target.closest('button') && lesson.pdfUrl) {
+                viewPDF(lesson);
+            }
+        });
+        
+        return card;
+    };
+    
+    // Separate user and admin lessons
+    const userLessons = lessons.filter(l => !l.isAdmin);
+    const adminLessons = lessons.filter(l => l.isAdmin);
+    
+    // Left column: User lessons
+    const leftColumn = document.createElement('div');
+    const userHeader = document.createElement('h3');
+    userHeader.textContent = 'Your Lessons';
+    userHeader.style.cssText = 'font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 1.5rem;';
+    leftColumn.appendChild(userHeader);
+    
+    const userContainer = document.createElement('div');
+    userContainer.style.cssText = 'display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: stretch;';
+    userLessons.forEach(lesson => {
+        userContainer.appendChild(renderLessonCard(lesson, false));
+    });
+    leftColumn.appendChild(userContainer);
+    mainContainer.appendChild(leftColumn);
+    
+    // Right column: Admin lessons
+    const rightColumn = document.createElement('div');
+    const adminHeader = document.createElement('h3');
+    adminHeader.textContent = 'Assigned Lessons';
+    adminHeader.style.cssText = 'font-size: 1.1rem; font-weight: 700; color: var(--accent); margin-bottom: 1.5rem;';
+    rightColumn.appendChild(adminHeader);
+    
+    const adminContainer = document.createElement('div');
+    adminContainer.style.cssText = 'display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: stretch;';
+    adminLessons.forEach(lesson => {
+        adminContainer.appendChild(renderLessonCard(lesson, true));
+    });
+    rightColumn.appendChild(adminContainer);
+    mainContainer.appendChild(rightColumn);
+    
+    lessonsList.appendChild(mainContainer);
+}
+
+let editingLesson = null;
+
+function editLessonName(lesson) {
+    editingLesson = lesson;
+    lessonNameInput.value = lesson.title;
+    lessonModal.classList.remove('hidden');
+    setTimeout(() => lessonNameInput.focus(), 100);
+}
+
+function deleteLesson(lesson) {
+    if (confirm(`Are you sure you want to delete "${lesson.title}"?`)) {
+        const idx = eceDB[activeSubject].lessons.findIndex(l => l.id === lesson.id);
+        if (idx > -1) {
+            eceDB[activeSubject].lessons.splice(idx, 1);
+            saveDB();
+            renderLessons(activeSubject);
+            showNotification('Lesson deleted', 'success', 2000);
+        }
+    }
+}
+
+// ========== GOOGLE DRIVE INTEGRATION ==========
+
+const GOOGLE_CLIENT_ID = '1072438390784-j35t2e3js48jelltfb6ai98u6067trl1.apps.googleusercontent.com';
+let currentLessonForUpload = null;
+
+function uploadPDF(lesson) {
+    currentLessonForUpload = lesson;
+    
+    // Simple approach: Prompt user for Google Drive file ID
+    const fileId = prompt('Paste your Google Drive PDF file ID:\n\n(Find it in the URL: https://drive.google.com/file/d/FILE_ID/view)');
+    
+    if (fileId && fileId.trim()) {
+        currentLessonForUpload.pdfUrl = `https://drive.google.com/uc?id=${fileId.trim()}&export=download`;
+        currentLessonForUpload.pdfId = fileId.trim();
+        currentLessonForUpload.pdfName = `PDF from Google Drive`;
+        saveDB();
+        renderLessons(activeSubject);
+        showNotification('PDF linked successfully', 'success', 2000);
+        currentLessonForUpload = null;
+    } else {
+        showNotification('File ID not provided', 'warning', 2000);
+        currentLessonForUpload = null;
+    }
+}
+
+function viewPDF(lesson) {
+    if (!lesson.pdfUrl) {
+        showNotification('No PDF available for this lesson', 'error', 2000);
+        return;
+    }
+    
+    pdfViewerTitle.textContent = lesson.title;
+    
+    // Check if it's a Google Drive file or local data URL
+    if (lesson.pdfUrl.includes('drive.google.com')) {
+        // Google Drive file - use Google Drive Viewer
+        const fileId = lesson.pdfId || lesson.pdfUrl.split('id=')[1];
+        pdfViewerIframe.src = `https://drive.google.com/file/d/${fileId}/preview`;
+    } else {
+        // Local data URL
+        pdfViewerIframe.src = lesson.pdfUrl;
+    }
+    
+    pdfViewerModal.classList.remove('hidden');
+}
+
+// Lesson button event listeners
+if (createLessonBtn) {
+    createLessonBtn.addEventListener('click', () => {
+        lessonNameInput.value = '';
+        lessonModal.classList.remove('hidden');
+        setTimeout(() => lessonNameInput.focus(), 100);
+    });
+}
+
+if (saveLessonBtn) {
+    saveLessonBtn.addEventListener('click', () => {
+        const name = lessonNameInput.value.trim();
+        if (!name) {
+            showNotification('Please enter a lesson name', 'warning', 2000);
+            return;
+        }
+        
+        if (editingLesson) {
+            // Edit existing lesson
+            editingLesson.title = name;
+            saveDB();
+            renderLessons(activeSubject);
+            lessonModal.classList.add('hidden');
+            editingLesson = null;
+            showNotification(`Lesson renamed to "${name}"`, 'success', 2000);
+        } else {
+            // Create new lesson
+            if (!eceDB[activeSubject].lessons) {
+                eceDB[activeSubject].lessons = [];
+            }
+            
+            const newLesson = {
+                id: 'lesson_' + Date.now(),
+                title: name,
+                pdfUrl: null,
+                pdfName: null,
+                isAdmin: false,
+                createdAt: new Date().toISOString()
+            };
+            
+            eceDB[activeSubject].lessons.push(newLesson);
+            saveDB();
+            renderLessons(activeSubject);
+            lessonModal.classList.add('hidden');
+            showNotification(`Lesson "${name}" created`, 'success', 2000);
+        }
+    });
+}
+
+if (cancelLessonBtn) {
+    cancelLessonBtn.addEventListener('click', () => {
+        lessonModal.classList.add('hidden');
+        editingLesson = null;
+    });
+}
+
+// Allow Enter key to create lesson
+if (lessonNameInput) {
+    lessonNameInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            saveLessonBtn.click();
+        }
+    });
+}
+
+if (backToSubjectsLessonsBtn) {
+    backToSubjectsLessonsBtn.addEventListener('click', () => {
+        lessonsStudio.classList.add('hidden');
+        subjectsLanding.classList.remove('hidden');
+        activeSubject = null;
+    });
+}
+
+if (closePdfViewerBtn) {
+    closePdfViewerBtn.addEventListener('click', () => {
+        pdfViewerModal.classList.add('hidden');
+        pdfViewerIframe.src = '';
+    });
+}
+
+// Close PDF viewer when clicking outside
+if (pdfViewerModal) {
+    pdfViewerModal.addEventListener('click', (e) => {
+        if (e.target === pdfViewerModal) {
+            pdfViewerModal.classList.add('hidden');
+            pdfViewerIframe.src = '';
+        }
+    });
 }
 
 function renderQuestions(course) {

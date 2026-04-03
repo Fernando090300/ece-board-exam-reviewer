@@ -214,25 +214,41 @@
                         <h2 class="section-title">Core Modules Studio</h2>
                         <p class="text-center text-muted" style="margin-top: -2rem; margin-bottom: 3rem;">Click a module to manage courses and bulk import questions.</p>
                         <div class="cards-grid">
-                            <div class="card hover-glow subject-card" data-subject="Mathematics">
+                            <div class="card hover-glow subject-card" style="cursor: default;">
                                 <div class="card-icon math">∑</div>
                                 <h3>Mathematics</h3>
                                 <p>Manage courses and question banks for Mathematics.</p>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 1.5rem;">
+                                    <button class="btn btn-primary subject-questions-btn" data-subject="Mathematics">Questions</button>
+                                    <button class="btn btn-secondary subject-lessons-btn" data-subject="Mathematics">Lessons</button>
+                                </div>
                             </div>
-                            <div class="card hover-glow subject-card" data-subject="Electronics">
+                            <div class="card hover-glow subject-card" style="cursor: default;">
                                 <div class="card-icon elec">⚡</div>
                                 <h3>Electronics Eng.</h3>
                                 <p>Manage courses and question banks for Electronics.</p>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 1.5rem;">
+                                    <button class="btn btn-primary subject-questions-btn" data-subject="Electronics">Questions</button>
+                                    <button class="btn btn-secondary subject-lessons-btn" data-subject="Electronics">Lessons</button>
+                                </div>
                             </div>
-                            <div class="card hover-glow subject-card" data-subject="GEAS">
+                            <div class="card hover-glow subject-card" style="cursor: default;">
                                 <div class="card-icon geas">🌌</div>
                                 <h3>GEAS</h3>
                                 <p>Manage courses and question banks for GEAS.</p>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 1.5rem;">
+                                    <button class="btn btn-primary subject-questions-btn" data-subject="GEAS">Questions</button>
+                                    <button class="btn btn-secondary subject-lessons-btn" data-subject="GEAS">Lessons</button>
+                                </div>
                             </div>
-                            <div class="card hover-glow subject-card" data-subject="EST">
+                            <div class="card hover-glow subject-card" style="cursor: default;">
                                 <div class="card-icon est">📡</div>
                                 <h3>EST</h3>
                                 <p>Manage courses and question banks for EST.</p>
+                                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.8rem; margin-top: 1.5rem;">
+                                    <button class="btn btn-primary subject-questions-btn" data-subject="EST">Questions</button>
+                                    <button class="btn btn-secondary subject-lessons-btn" data-subject="EST">Lessons</button>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -308,11 +324,51 @@
                         </div>
                     </div>
 
+                    <!-- Lessons Studio View -->
+                    <div id="lessons-studio" class="hidden fade-in-quick">
+                        <button id="back-to-subjects-lessons" class="btn btn-secondary mb-4">← Back to Modules</button>
+                        <h2 id="studio-lessons-title" class="section-title" style="margin-bottom: 1.5rem; text-align: left;">Mathematics - Lessons</h2>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                            <h3 style="font-size: 1.5rem;">Your Lessons</h3>
+                            <button id="create-lesson-btn" class="btn btn-primary">+ Create Lesson</button>
+                        </div>
+                        <div id="lessons-list" class="lessons-grid">
+                            <!-- Lesson cards dynamically injected -->
+                        </div>
+                        <div id="lessons-empty" class="text-muted hidden" style="padding: 3rem; background: var(--card-bg); border-radius: var(--radius); text-align: center; border: 1px dashed var(--border);">
+                            No lessons yet. Click "+ Create Lesson" to add study materials.
+                        </div>
+                    </div>
+
+                    <!-- Create Lesson Modal -->
+                    <div id="lesson-modal" class="modal-overlay hidden">
+                        <div class="modal-content" style="max-width: 500px;">
+                            <h3 style="font-size: 1.5rem; margin-bottom: 1.5rem; color: var(--text-main);">Create New Lesson</h3>
+                            <div>
+                                <label for="lesson-name-input" style="display: block; font-weight: 600; margin-bottom: 0.75rem; color: var(--text-main);">Lesson Name</label>
+                                <input id="lesson-name-input" type="text" placeholder="Enter lesson name..." style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-size: 1rem; margin-bottom: 2rem; outline: none; transition: border-color 0.2s;">
+                            </div>
+                            <div style="display: flex; justify-content: flex-end; gap: 1rem;">
+                                <button id="cancel-lesson-btn" class="btn btn-secondary">Cancel</button>
+                                <button id="save-lesson-btn" class="btn btn-primary">Create Lesson</button>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
             </section>
         </div>
 
-        <!-- QUIZ EXAM PAGE -->
+        <!-- PDF VIEWER MODAL -->
+        <div id="pdf-viewer-modal" class="modal-overlay hidden">
+            <div class="modal-content" style="width: 90%; height: 90%; max-width: 1200px; display: flex; flex-direction: column; padding: 0;">
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 1.5rem; border-bottom: 1px solid var(--border);">
+                    <h3 id="pdf-viewer-title" style="margin: 0; font-size: 1.3rem;">Lesson PDF</h3>
+                    <button id="close-pdf-viewer" class="btn btn-secondary" style="padding: 0.4rem 0.8rem;">Close</button>
+                </div>
+                <iframe id="pdf-viewer-iframe" style="flex: 1; border: none; width: 100%;"></iframe>
+            </div>
+        </div>
         <div id="quiz" class="page-section">
             <section class="section" style="min-height: 100vh;">
                 <div class="container">

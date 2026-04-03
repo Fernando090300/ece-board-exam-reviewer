@@ -23,6 +23,13 @@ The primary purpose of this project is to simulate real-world ECE board exam con
 
 ## VERSION HISTORY
 
+### v5.6 (April 3, 2026) - *Lesson Card Horizontal Rectangle Layout*
+- **Summary:** Applied the same horizontal rectangle dimensions to lesson cards as used in the course/question cards for visual consistency.
+- **Features Modified:**
+  - **Lesson Card Aspect Ratio:** Added `aspect-ratio: 3 / 1.2` to lesson cards to match the course card layout
+  - **Visual Result:** Lesson cards now display as horizontal rectangles with the same proportion as question/course cards
+- **Impact:** Unified visual design across all content sections (Courses and Lessons)
+
 ### v5.5 (April 3, 2026) - *Symmetrical Course Layout*
 - **Summary:** Improved the course management view layout for better visual balance and symmetry between "Your Courses" and "Assigned Courses" sections.
 - **Features Modified:**
