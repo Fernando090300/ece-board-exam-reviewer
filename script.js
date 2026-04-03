@@ -3752,9 +3752,16 @@ function showManageAccessModal() {
     subjectFilter.onchange = updateCourses;
     updateCourses();
     
-    // Populate users - simple email input
+    // Populate users - textarea for email input
     const usersList = document.getElementById('admin-access-users-list');
-    usersList.innerHTML = '<input type="text" id="admin-user-emails" placeholder="Enter email addresses (one per line)" style="width:100%; padding:0.75rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-color); color:var(--text-main); min-height:150px; font-family:monospace;">';
+    usersList.innerHTML = '<textarea id="admin-user-emails" placeholder="Enter email addresses (one per line)" style="width:100%; padding:0.75rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-color); color:var(--text-main); min-height:150px; font-family:monospace; resize: vertical;"></textarea>';
+    
+    // Track selected users for display
+    const userEmailsInput = document.getElementById('admin-user-emails');
+    userEmailsInput.addEventListener('input', () => {
+        const emails = userEmailsInput.value.split('\n').map(e => e.trim()).filter(e => e);
+        document.getElementById('admin-access-selected-users').textContent = emails.length;
+    });
     
     // Save handler
     document.getElementById('admin-manage-access-save-btn').onclick = async () => {
