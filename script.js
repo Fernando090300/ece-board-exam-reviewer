@@ -2584,7 +2584,7 @@ function viewAdminQuiz(lesson) {
         quizHTML += `
             <div style="padding: 1.5rem; background: var(--bg-color); border-radius: var(--radius); border: 2px solid var(--border);">
                 <div style="font-weight: 700; color: var(--text-main); margin-bottom: 1rem; font-size: 1rem;">
-                    Q${idx + 1}: ${q.question} ${difficultyBadge}
+                    Q${idx + 1}: <span class="admin-quiz-question">${q.question}</span> ${difficultyBadge}
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 0.75rem;">
         `;
@@ -2598,7 +2598,7 @@ function viewAdminQuiz(lesson) {
             
             quizHTML += `
                 <div style="padding: 0.75rem; ${optionStyle}; color: var(--text-main); border-radius: 4px;">
-                    <strong>${String.fromCharCode(65 + optIdx)})</strong> ${opt}${correctMark}
+                    <strong>${String.fromCharCode(65 + optIdx)})</strong> <span class="admin-quiz-option">${opt}</span>${correctMark}
                 </div>
             `;
         });
@@ -2619,6 +2619,11 @@ function viewAdminQuiz(lesson) {
     
     adminQuizModal.innerHTML = quizHTML;
     adminQuizModal.style.display = 'flex';
+    
+    // Render LaTeX in questions and options
+    if (window.MathJax) {
+        MathJax.typesetPromise().catch(err => console.log(err));
+    }
     
     // Close handler
     document.getElementById('admin-quiz-close-btn').onclick = () => {
