@@ -1688,6 +1688,26 @@ function renderAdminLessonCard(lesson, subject) {
     };
     actionDiv.appendChild(publishBtn);
     
+    const quizBtn = document.createElement('button');
+    quizBtn.innerHTML = '📝 Create Quiz';
+    quizBtn.style.cssText = `
+        flex: 1;
+        padding: 0.6rem 1rem;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    `;
+    quizBtn.onclick = (e) => {
+        e.stopPropagation();
+        createQuizForLesson(lesson, subject);
+    };
+    actionDiv.appendChild(quizBtn);
+    
     const deleteBtn = document.createElement('button');
     deleteBtn.innerHTML = 'Delete';
     deleteBtn.style.cssText = `
@@ -1984,7 +2004,7 @@ function renderLessonsContent(subject, lessons) {
         
         // View/Delete PDF button
         const viewBtn = document.createElement('button');
-        viewBtn.innerHTML = isAdminLesson ? 'Open' : 'Remove PDF';
+        viewBtn.innerHTML = isAdminLesson ? 'View PDF' : 'Remove PDF';
         viewBtn.style.cssText = `
             flex: 1;
             padding: 0.6rem 1rem;
@@ -2004,7 +2024,7 @@ function renderLessonsContent(subject, lessons) {
         viewBtn.onclick = (e) => {
             e.stopPropagation();
             if (isAdminLesson) {
-                // Admin lessons: Open PDF
+                // Admin lessons: View PDF
                 if (lesson.pdfUrl) {
                     viewPDF(lesson);
                 } else {
@@ -2025,27 +2045,43 @@ function renderLessonsContent(subject, lessons) {
         };
         actionDiv1.appendChild(viewBtn);
         
-        // Upload/Delete button
+        // Take Quiz / Upload button
         const actionBtn = document.createElement('button');
-        actionBtn.innerHTML = isAdminLesson ? 'Delete' : 'Upload';
-        actionBtn.style.cssText = `
-            flex: 1;
-            padding: 0.6rem 1rem;
-            background: ${isAdminLesson ? 'var(--error)' : '#666'};
-            color: white;
-            border: none;
-            border-radius: var(--radius);
-            cursor: pointer;
-            font-weight: 700;
-            font-size: 0.9rem;
-            transition: all 0.2s;
-        `;
+        if (isAdminLesson) {
+            actionBtn.innerHTML = '📝 Take Quiz';
+            actionBtn.style.cssText = `
+                flex: 1;
+                padding: 0.6rem 1rem;
+                background: #007bff;
+                color: white;
+                border: none;
+                border-radius: var(--radius);
+                cursor: pointer;
+                font-weight: 700;
+                font-size: 0.9rem;
+                transition: all 0.2s;
+            `;
+        } else {
+            actionBtn.innerHTML = 'Upload';
+            actionBtn.style.cssText = `
+                flex: 1;
+                padding: 0.6rem 1rem;
+                background: #666;
+                color: white;
+                border: none;
+                border-radius: var(--radius);
+                cursor: pointer;
+                font-weight: 700;
+                font-size: 0.9rem;
+                transition: all 0.2s;
+            `;
+        }
         actionBtn.onmouseover = () => actionBtn.style.opacity = '0.85';
         actionBtn.onmouseout = () => actionBtn.style.opacity = '1';
         actionBtn.onclick = (e) => {
             e.stopPropagation();
             if (isAdminLesson) {
-                deleteLesson(lesson);
+                takeQuizForLesson(lesson, subject);
             } else {
                 uploadPDF(lesson);
             }
@@ -2184,6 +2220,18 @@ function deleteLesson(lesson) {
             showNotification('Lesson deleted', 'success', 2000);
         }
     }
+}
+
+function createQuizForLesson(lesson, subject) {
+    showNotification(`Creating quiz for "${lesson.title}"...`, 'info', 2000);
+    // TODO: Add functionality to create quiz for this lesson
+    // For now, show a message
+}
+
+function takeQuizForLesson(lesson, subject) {
+    showNotification(`Taking quiz for "${lesson.title}"...`, 'info', 2000);
+    // TODO: Add functionality to take quiz for this lesson
+    // For now, show a message
 }
 
 // ========== GOOGLE DRIVE INTEGRATION ==========
