@@ -3652,7 +3652,8 @@ function showMockBoardSettings() {
             
             const coursesContainerEl = document.createElement('div');
             coursesContainerEl.id = `courses-${subject}`;
-            coursesContainerEl.style.cssText = 'padding: 1.5rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 1.25rem; max-height: 280px; overflow-y: auto;';
+            coursesContainerEl.className = 'mockboard-courses-scroll';
+            coursesContainerEl.style.cssText = 'padding: 1.5rem; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 1.25rem; max-height: clamp(180px, 42vh, 360px); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-gutter: stable;';
             
             const courses = questionsDB[subject]?.courses || [];
             

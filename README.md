@@ -23,6 +23,28 @@ The primary purpose of this project is to simulate real-world ECE board exam con
 
 ## VERSION HISTORY
 
+### v5.9 (April 4, 2026) - *Hidden Practice Quiz Selection Scrollbar Indicators*
+- **Summary:** Applied the same hidden-scrollbar treatment to the Practice Quiz selection modal.
+- **Features Modified:**
+  - **Practice Selection Modal:** Hidden scrollbar indicators in the subject/course selection modal content.
+  - **Selection List:** Hidden scrollbar indicators on the course/subject list container while keeping scroll interaction active.
+- **Impact:** Cleaner Practice Quiz selection UI consistent with the Mock Board customization modal.
+
+### v5.8 (April 4, 2026) - *Hidden Mock Board Scrollbar Indicators*
+- **Summary:** Hid the visible scrollbar signs in Mock Board customization while preserving full scroll functionality.
+- **Features Modified:**
+  - **Modal Scrollbar UI:** Hidden scrollbar indicators in the Mock Board settings modal content area.
+  - **Subject Course Scrollbar UI:** Hidden scrollbar indicators for per-subject course lists in the configuration panel.
+- **Impact:** Cleaner modal appearance with uninterrupted scrolling via mouse wheel/touchpad/gesture.
+
+### v5.7 (April 4, 2026) - *Mock Board Customization Scroll Fix*
+- **Summary:** Fixed scrolling issues in the Mock Board configuration modal where users could not reliably reach the last courses under some subjects.
+- **Features Modified:**
+  - **Modal Scroll Behavior:** Enabled modal overlay/content vertical scrolling for smaller viewports and long configuration content.
+  - **Nested Scroll Conflict Reduction:** Removed extra outer scroll from the subjects wrapper in the mock board settings modal.
+  - **Subject Course List Scrolling:** Refined per-subject course container scroll behavior with stable overflow settings for smoother scrolling to the final items.
+- **Impact:** Users can now consistently scroll to and configure question quantities for all courses, including the last course entries.
+
 ### v5.6 (April 3, 2026) - *Lesson Card Horizontal Rectangle Layout*
 - **Summary:** Applied the same horizontal rectangle dimensions to lesson cards as used in the course/question cards for visual consistency.
 - **Features Modified:**

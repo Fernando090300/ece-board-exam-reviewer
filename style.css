@@ -690,6 +690,8 @@ textarea:focus {
     display: flex;
     align-items: center;
     justify-content: center;
+    overflow-y: auto;
+    padding: 1rem;
     z-index: 1000;
     opacity: 0;
     pointer-events: none;
@@ -706,6 +708,8 @@ textarea:focus {
     padding: 2rem;
     max-width: 500px;
     width: 90%;
+    max-height: calc(100vh - 2rem);
+    overflow-y: auto;
     position: relative;
 }
 
@@ -878,6 +882,36 @@ textarea:focus {
     border-color: var(--primary);
     background: var(--bg-alt);
     transform: translateX(4px);
+}
+
+/* Hide scrollbar UI in Mock Board configuration while keeping scroll enabled */
+#mock-board-settings-modal .modal-content,
+#mock-board-subjects-container,
+.mockboard-courses-scroll {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+#mock-board-settings-modal .modal-content::-webkit-scrollbar,
+#mock-board-subjects-container::-webkit-scrollbar,
+.mockboard-courses-scroll::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
+}
+
+/* Hide scrollbar UI in Practice Quiz selection modal */
+#course-selection-modal .modal-content,
+#course-selection-list {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+#course-selection-modal .modal-content::-webkit-scrollbar,
+#course-selection-list::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+    display: none;
 }
 .course-selection-item.selected {
     background: var(--primary);
