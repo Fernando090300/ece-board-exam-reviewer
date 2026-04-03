@@ -1504,14 +1504,54 @@ function openLessonsStudio(subject) {
 }
 
 function renderLessons(subject) {
-    lessonsList.innerHTML = '';
-    
     // Initialize eceDB lessons if not exists
     if (!eceDB[subject].lessons) {
         eceDB[subject].lessons = [];
     }
     
-    const lessons = eceDB[subject].lessons;
+    // Get accessible lessons (user + admin from Firebase)
+    getAccessibleLessons(subject).then(lessons => {
+        renderLessonsContent(subject, lessons);
+    }).catch(error => {
+        console.error('Error loading lessons:', error);
+        renderLessonsContent(subject, eceDB[subject].lessons || []);
+    });
+}
+
+async function getAccessibleLessons(subject) {
+    // Start with user's own lessons
+    let allLessons = JSON.parse(JSON.stringify(eceDB[subject].lessons || []));
+    
+    // If logged in, also fetch admin's lessons from Firebase
+    if (currentUser && db) {
+        try {
+            const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
+            
+            for (const adminDoc of adminsSnapshot.docs) {
+                const adminId = adminDoc.id;
+                const adminExamDataSnap = await db.collection('examData').doc(adminId).get();
+                
+                if (adminExamDataSnap.exists) {
+                    const adminData = adminExamDataSnap.data();
+                    
+                    // Get admin's lessons for this subject
+                    if (adminData[subject] && adminData[subject].lessons) {
+                        const adminLessons = adminData[subject].lessons.filter(lesson => lesson.isAdmin === true);
+                        allLessons = allLessons.concat(adminLessons);
+                    }
+                }
+            }
+        } catch (error) {
+            console.warn('Could not load admin lessons:', error);
+        }
+    }
+    
+    return allLessons;
+}
+
+function renderLessonsContent(subject, lessons) {
+    lessonsList.innerHTML = '';
+    
     
     if (lessons.length === 0) {
         lessonsEmpty.classList.remove('hidden');
