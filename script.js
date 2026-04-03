@@ -1912,6 +1912,7 @@ async function getAccessibleQuestions() {
             console.log('🔍 getAccessibleQuestions: Looking for admins...');
             const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
             console.log('🔍 getAccessibleQuestions: Found', adminsSnapshot.docs.length, 'admins');
+            console.log('📋 Admin docs:', adminsSnapshot.docs.map(d => ({ id: d.id, email: d.data().email, isAdmin: d.data().isAdmin })));
             
             for (const adminDoc of adminsSnapshot.docs) {
                 const adminId = adminDoc.id;
@@ -3880,6 +3881,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 try {
                     const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
                     console.log('🔍 Found admins with isAdmin=true:', adminsSnapshot.docs.length);
+                    console.log('📋 All admin docs found:', adminsSnapshot.docs.map(d => ({ id: d.id, email: d.data().email, isAdmin: d.data().isAdmin })));
                     
                     for (const adminDoc of adminsSnapshot.docs) {
                         const adminId = adminDoc.id;
