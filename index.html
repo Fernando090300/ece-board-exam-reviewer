@@ -340,6 +340,22 @@
                         </div>
                     </div>
 
+                    <!-- Admin Lessons Manager (only for admins) -->
+                    <div id="admin-lessons-manager" class="hidden fade-in-quick">
+                        <button id="back-to-subjects-admin-lessons" class="btn btn-secondary mb-4">← Back to Modules</button>
+                        <h2 id="admin-lessons-title" class="section-title" style="margin-bottom: 1.5rem; text-align: left;">Mathematics - Admin Lessons Manager</h2>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                            <h3 style="font-size: 1.5rem;">Admin Lessons</h3>
+                            <button id="create-admin-lesson-btn" class="btn btn-primary">+ Create Lesson</button>
+                        </div>
+                        <div id="admin-lessons-list" class="lessons-grid">
+                            <!-- Admin lesson cards dynamically injected -->
+                        </div>
+                        <div id="admin-lessons-empty" class="text-muted hidden" style="padding: 3rem; background: var(--card-bg); border-radius: var(--radius); text-align: center; border: 1px dashed var(--border);">
+                            No admin lessons yet. Click "+ Create Lesson" to add study materials for students.
+                        </div>
+                    </div>
+
                     <!-- Create Lesson Modal -->
                     <div id="lesson-modal" class="modal-overlay hidden">
                         <div class="modal-content" style="max-width: 500px;">

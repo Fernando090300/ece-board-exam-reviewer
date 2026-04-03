@@ -1094,6 +1094,14 @@ const googleDriveFileIdInput = document.getElementById('google-drive-file-id-inp
 const googleDriveOkBtn = document.getElementById('google-drive-ok-btn');
 const googleDriveCancelBtn = document.getElementById('google-drive-cancel-btn');
 
+// Admin Lessons Manager Elements
+const adminLessonsManager = document.getElementById('admin-lessons-manager');
+const adminLessonsTitle = document.getElementById('admin-lessons-title');
+const createAdminLessonBtn = document.getElementById('create-admin-lesson-btn');
+const adminLessonsList = document.getElementById('admin-lessons-list');
+const adminLessonsEmpty = document.getElementById('admin-lessons-empty');
+const backToSubjectsAdminLessonsBtn = document.getElementById('back-to-subjects-admin-lessons');
+
 // 1. Navigation Flow within Studio
 // Removed old subject card click listener - now only Questions/Lessons buttons are clickable
 document.querySelectorAll('.subject-questions-btn').forEach(btn => {
@@ -1495,12 +1503,213 @@ function openLessons(course) {
 function openLessonsStudio(subject) {
     console.log('📚 Opening lessons studio for:', subject);
     activeSubject = subject;
-    studioLessonsTitle.textContent = subject + ' - Lessons';
     
     subjectsLanding.classList.add('hidden');
-    lessonsStudio.classList.remove('hidden');
     
-    renderLessons(subject);
+    // If admin, show admin lessons manager; if user, show regular lessons studio
+    if (isAdminAccount) {
+        adminLessonsTitle.textContent = subject + ' - Admin Lessons Manager';
+        lessonsStudio.classList.add('hidden');
+        adminLessonsManager.classList.remove('hidden');
+        renderAdminLessons(subject);
+    } else {
+        studioLessonsTitle.textContent = subject + ' - Lessons';
+        adminLessonsManager.classList.add('hidden');
+        lessonsStudio.classList.remove('hidden');
+        renderLessons(subject);
+    }
+}
+
+function renderAdminLessons(subject) {
+    adminLessonsList.innerHTML = '';
+    
+    // Get admin lessons from Firebase examData
+    if (currentUser && db) {
+        const adminId = currentUser.uid;
+        db.collection('examData').doc(adminId).get().then(doc => {
+            if (doc.exists) {
+                const adminData = doc.data();
+                if (adminData[subject] && adminData[subject].lessons) {
+                    const adminLessons = adminData[subject].lessons;
+                    
+                    if (adminLessons.length === 0) {
+                        adminLessonsEmpty.classList.remove('hidden');
+                        return;
+                    }
+                    
+                    adminLessonsEmpty.classList.add('hidden');
+                    
+                    const mainContainer = document.createElement('div');
+                    mainContainer.style.cssText = 'display: grid; grid-template-columns: 1fr; gap: 2rem;';
+                    
+                    adminLessons.forEach(lesson => {
+                        mainContainer.appendChild(renderAdminLessonCard(lesson, subject));
+                    });
+                    
+                    adminLessonsList.appendChild(mainContainer);
+                } else {
+                    adminLessonsEmpty.classList.remove('hidden');
+                }
+            }
+        }).catch(error => {
+            console.error('Error loading admin lessons:', error);
+            adminLessonsEmpty.classList.remove('hidden');
+        });
+    } else {
+        adminLessonsEmpty.classList.remove('hidden');
+    }
+}
+
+function renderAdminLessonCard(lesson, subject) {
+    const card = document.createElement('div');
+    card.style.cssText = `
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 1.5rem;
+        min-height: 220px;
+        height: 100%;
+        background: var(--card-bg);
+        border: 2px solid var(--border);
+        border-radius: 15px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+    `;
+    
+    card.onmouseenter = () => {
+        card.style.borderColor = 'var(--accent)';
+        card.style.transform = 'translateY(-2px)';
+        card.style.boxShadow = '0 8px 16px rgba(255,165,0,0.2)';
+    };
+    
+    card.onmouseleave = () => {
+        card.style.borderColor = 'var(--border)';
+        card.style.transform = 'translateY(0)';
+        card.style.boxShadow = 'none';
+    };
+    
+    // Header with title and badge
+    const headerDiv = document.createElement('div');
+    headerDiv.style.cssText = 'width: 100%; margin-bottom: 1rem;';
+    
+    const titleDiv = document.createElement('h4');
+    titleDiv.textContent = lesson.title || 'Untitled';
+    titleDiv.style.cssText = 'font-size: 1.3rem; font-weight: 700; color: var(--text-main); margin: 0; word-break: break-word; line-height: 1.2;';
+    headerDiv.appendChild(titleDiv);
+    
+    // PDF status badge
+    const badgeDiv = document.createElement('div');
+    badgeDiv.style.cssText = `
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        background: rgba(120,120,120,0.2);
+        color: var(--text-main);
+        border-radius: 0.75rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+        margin-top: 0.75rem;
+    `;
+    badgeDiv.textContent = lesson.pdfUrl ? 'View PDF' : 'No PDF';
+    headerDiv.appendChild(badgeDiv);
+    card.appendChild(headerDiv);
+    
+    // Action buttons
+    const actionDiv = document.createElement('div');
+    actionDiv.style.cssText = 'display: flex; gap: 0.6rem; width: 100%;';
+    
+    const viewBtn = document.createElement('button');
+    viewBtn.innerHTML = lesson.pdfUrl ? 'View PDF' : 'Upload PDF';
+    viewBtn.style.cssText = `
+        flex: 1;
+        padding: 0.6rem 1rem;
+        background: ${lesson.pdfUrl ? 'var(--primary)' : '#999'};
+        color: white;
+        border: none;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    `;
+    viewBtn.onclick = (e) => {
+        e.stopPropagation();
+        if (lesson.pdfUrl) {
+            viewPDF(lesson);
+        } else {
+            currentLessonForUpload = lesson;
+            currentLessonSubject = subject;
+            googleDriveFileIdInput.value = '';
+            googleDriveModal.classList.remove('hidden');
+        }
+    };
+    actionDiv.appendChild(viewBtn);
+    
+    const editBtn = document.createElement('button');
+    editBtn.innerHTML = 'Edit';
+    editBtn.style.cssText = `
+        flex: 1;
+        padding: 0.6rem 1rem;
+        background: #666;
+        color: white;
+        border: none;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    `;
+    editBtn.onclick = (e) => {
+        e.stopPropagation();
+        editAdminLessonName(lesson, subject);
+    };
+    actionDiv.appendChild(editBtn);
+    
+    const deleteBtn = document.createElement('button');
+    deleteBtn.innerHTML = 'Delete';
+    deleteBtn.style.cssText = `
+        flex: 1;
+        padding: 0.6rem 1rem;
+        background: var(--error);
+        color: white;
+        border: none;
+        border-radius: var(--radius);
+        cursor: pointer;
+        font-weight: 700;
+        font-size: 0.9rem;
+        transition: all 0.2s;
+    `;
+    deleteBtn.onclick = (e) => {
+        e.stopPropagation();
+        deleteAdminLesson(lesson, subject);
+    };
+    actionDiv.appendChild(deleteBtn);
+    card.appendChild(actionDiv);
+    
+    return card;
+}
+
+function editAdminLessonName(lesson, subject) {
+    editingLesson = lesson;
+    editingLessonSubject = subject;
+    lessonNameInput.value = lesson.title;
+    lessonModal.classList.remove('hidden');
+    setTimeout(() => lessonNameInput.focus(), 100);
+}
+
+function deleteAdminLesson(lesson, subject) {
+    if (confirm(`Are you sure you want to delete "${lesson.title}"?`)) {
+        db.collection('examData').doc(currentUser.uid).update({
+            [`${subject}.lessons`]: firebase.firestore.FieldValue.arrayRemove(lesson)
+        }).then(() => {
+            showNotification(`Lesson deleted`, 'success', 2000);
+            renderAdminLessons(subject);
+        }).catch(error => {
+            showNotification('Failed to delete lesson', 'error', 2000);
+            console.error('Delete error:', error);
+        });
+    }
 }
 
 function renderLessons(subject) {
@@ -1797,6 +2006,8 @@ function renderLessonsContent(subject, lessons) {
 }
 
 let editingLesson = null;
+let editingLessonSubject = null; // Track subject for admin lessons
+let currentLessonSubject = null; // Track subject for PDF upload
 
 function editLessonName(lesson) {
     editingLesson = lesson;
@@ -1869,32 +2080,86 @@ if (saveLessonBtn) {
         
         if (editingLesson) {
             // Edit existing lesson
-            editingLesson.title = name;
-            saveDB();
-            renderLessons(activeSubject);
-            lessonModal.classList.add('hidden');
-            editingLesson = null;
-            showNotification(`Lesson renamed to "${name}"`, 'success', 2000);
+            if (editingLessonSubject && isAdminAccount) {
+                // Admin editing admin lesson - save to Firebase
+                db.collection('examData').doc(currentUser.uid).get().then(doc => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        if (data[editingLessonSubject] && data[editingLessonSubject].lessons) {
+                            const lessonIdx = data[editingLessonSubject].lessons.findIndex(l => l.id === editingLesson.id);
+                            if (lessonIdx > -1) {
+                                data[editingLessonSubject].lessons[lessonIdx].title = name;
+                                db.collection('examData').doc(currentUser.uid).update({
+                                    [`${editingLessonSubject}.lessons`]: data[editingLessonSubject].lessons
+                                }).then(() => {
+                                    showNotification(`Lesson renamed to "${name}"`, 'success', 2000);
+                                    renderAdminLessons(editingLessonSubject);
+                                    lessonModal.classList.add('hidden');
+                                    editingLesson = null;
+                                    editingLessonSubject = null;
+                                });
+                            }
+                        }
+                    }
+                });
+            } else {
+                // User editing user lesson - save to localStorage
+                editingLesson.title = name;
+                saveDB();
+                renderLessons(activeSubject);
+                lessonModal.classList.add('hidden');
+                editingLesson = null;
+                showNotification(`Lesson renamed to "${name}"`, 'success', 2000);
+            }
         } else {
             // Create new lesson
-            if (!eceDB[activeSubject].lessons) {
-                eceDB[activeSubject].lessons = [];
+            if (isAdminAccount) {
+                // Admin creating admin lesson - save to Firebase
+                const newLesson = {
+                    id: 'lesson_' + Date.now(),
+                    title: name,
+                    pdfUrl: null,
+                    pdfName: null,
+                    pdfId: null,
+                    isAdmin: true,
+                    createdAt: new Date().toISOString()
+                };
+                
+                db.collection('examData').doc(currentUser.uid).get().then(doc => {
+                    if (doc.exists && doc.data()[activeSubject]) {
+                        const lessons = doc.data()[activeSubject].lessons || [];
+                        lessons.push(newLesson);
+                        db.collection('examData').doc(currentUser.uid).update({
+                            [`${activeSubject}.lessons`]: lessons
+                        }).then(() => {
+                            showNotification(`Lesson "${name}" created`, 'success', 2000);
+                            renderAdminLessons(activeSubject);
+                            lessonModal.classList.add('hidden');
+                        });
+                    }
+                });
+            } else {
+                // User creating user lesson - save to localStorage
+                if (!eceDB[activeSubject].lessons) {
+                    eceDB[activeSubject].lessons = [];
+                }
+                
+                const newLesson = {
+                    id: 'lesson_' + Date.now(),
+                    title: name,
+                    pdfUrl: null,
+                    pdfName: null,
+                    pdfId: null,
+                    isAdmin: false,
+                    createdAt: new Date().toISOString()
+                };
+                
+                eceDB[activeSubject].lessons.push(newLesson);
+                saveDB();
+                renderLessons(activeSubject);
+                lessonModal.classList.add('hidden');
+                showNotification(`Lesson "${name}" created`, 'success', 2000);
             }
-            
-            const newLesson = {
-                id: 'lesson_' + Date.now(),
-                title: name,
-                pdfUrl: null,
-                pdfName: null,
-                isAdmin: isAdminAccount, // Set based on whether current user is admin
-                createdAt: new Date().toISOString()
-            };
-            
-            eceDB[activeSubject].lessons.push(newLesson);
-            saveDB();
-            renderLessons(activeSubject);
-            lessonModal.classList.add('hidden');
-            showNotification(`Lesson "${name}" created`, 'success', 2000);
         }
     });
 }
@@ -1920,6 +2185,25 @@ if (backToSubjectsLessonsBtn) {
         lessonsStudio.classList.add('hidden');
         subjectsLanding.classList.remove('hidden');
         activeSubject = null;
+    });
+}
+
+// Admin Lessons Manager buttons
+if (backToSubjectsAdminLessonsBtn) {
+    backToSubjectsAdminLessonsBtn.addEventListener('click', () => {
+        adminLessonsManager.classList.add('hidden');
+        subjectsLanding.classList.remove('hidden');
+        activeSubject = null;
+    });
+}
+
+if (createAdminLessonBtn) {
+    createAdminLessonBtn.addEventListener('click', () => {
+        editingLesson = null;
+        editingLessonSubject = null;
+        lessonNameInput.value = '';
+        lessonModal.classList.remove('hidden');
+        setTimeout(() => lessonNameInput.focus(), 100);
     });
 }
 
@@ -1959,14 +2243,46 @@ if (googleDriveOkBtn) {
         }
         
         if (currentLessonForUpload) {
-            currentLessonForUpload.pdfUrl = `https://drive.google.com/file/d/${fileId}/view`;
-            currentLessonForUpload.pdfId = fileId;
-            currentLessonForUpload.pdfName = `PDF from Google Drive`;
-            saveDB();
-            renderLessons(activeSubject);
-            googleDriveModal.classList.add('hidden');
-            showNotification('PDF linked successfully', 'success', 2000);
-            currentLessonForUpload = null;
+            const pdfUrl = `https://drive.google.com/file/d/${fileId}/view`;
+            
+            // Check if it's an admin uploading to an admin lesson
+            if (isAdminAccount && currentLessonSubject && currentLessonForUpload.isAdmin) {
+                // Save to Firebase
+                db.collection('examData').doc(currentUser.uid).get().then(doc => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        if (data[currentLessonSubject] && data[currentLessonSubject].lessons) {
+                            const lessonIdx = data[currentLessonSubject].lessons.findIndex(l => l.id === currentLessonForUpload.id);
+                            if (lessonIdx > -1) {
+                                data[currentLessonSubject].lessons[lessonIdx].pdfUrl = pdfUrl;
+                                data[currentLessonSubject].lessons[lessonIdx].pdfId = fileId;
+                                data[currentLessonSubject].lessons[lessonIdx].pdfName = 'PDF from Google Drive';
+                                
+                                db.collection('examData').doc(currentUser.uid).update({
+                                    [`${currentLessonSubject}.lessons`]: data[currentLessonSubject].lessons
+                                }).then(() => {
+                                    showNotification('PDF linked successfully', 'success', 2000);
+                                    renderAdminLessons(currentLessonSubject);
+                                    googleDriveModal.classList.add('hidden');
+                                    currentLessonForUpload = null;
+                                    currentLessonSubject = null;
+                                });
+                            }
+                        }
+                    }
+                });
+            } else {
+                // Save to localStorage for user lessons
+                currentLessonForUpload.pdfUrl = pdfUrl;
+                currentLessonForUpload.pdfId = fileId;
+                currentLessonForUpload.pdfName = 'PDF from Google Drive';
+                saveDB();
+                renderLessons(activeSubject);
+                googleDriveModal.classList.add('hidden');
+                showNotification('PDF linked successfully', 'success', 2000);
+                currentLessonForUpload = null;
+                currentLessonSubject = null;
+            }
         }
     });
 }
