@@ -1846,7 +1846,7 @@ if (saveLessonBtn) {
                 title: name,
                 pdfUrl: null,
                 pdfName: null,
-                isAdmin: false,
+                isAdmin: isAdminAccount, // Set based on whether current user is admin
                 createdAt: new Date().toISOString()
             };
             
