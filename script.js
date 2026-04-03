@@ -2198,13 +2198,17 @@ if (backToSubjectsAdminLessonsBtn) {
 }
 
 if (createAdminLessonBtn) {
+    console.log('✅ Admin create lesson button found and listener attached');
     createAdminLessonBtn.addEventListener('click', () => {
+        console.log('📝 Admin create lesson clicked');
         editingLesson = null;
         editingLessonSubject = null;
         lessonNameInput.value = '';
         lessonModal.classList.remove('hidden');
         setTimeout(() => lessonNameInput.focus(), 100);
     });
+} else {
+    console.error('❌ Admin create lesson button NOT found - element with id "create-admin-lesson-btn" not in DOM');
 }
 
 if (closePdfViewerBtn) {
