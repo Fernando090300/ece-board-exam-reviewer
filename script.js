@@ -1192,7 +1192,13 @@ function renderCourses() {
         coursesEmpty.classList.remove('hidden');
     } else {
         coursesEmpty.classList.add('hidden');
-        courses.forEach(course => {
+        
+        // Separate courses into user's own and admin courses
+        const userCourses = courses.filter(c => !c.isAdmin);
+        const adminCourses = courses.filter(c => c.isAdmin);
+        
+        // Helper function to render course card
+        const renderCourseCard = (course, isAdminCourse = false) => {
             const card = document.createElement('div');
             card.className = 'course-card';
             card.style.display = 'flex';
@@ -1202,9 +1208,8 @@ function renderCourses() {
             const contentDiv = document.createElement('div');
             contentDiv.style.flex = '1';
             contentDiv.style.cursor = 'pointer';
-            const adminBadge = course.isAdmin ? ' <span style="font-size:0.75rem; color:var(--primary); margin-left:0.5rem;">[Admin]</span>' : '';
             contentDiv.innerHTML = `
-                <div class="course-card-title">${course.title}${adminBadge}</div>
+                <div class="course-card-title">${course.title}</div>
                 <div class="course-card-meta">${course.questions.length} Questions</div>
             `;
             contentDiv.onclick = () => openCourseStudio(course);
@@ -1213,8 +1218,8 @@ function renderCourses() {
             actionDiv.style.display = 'flex';
             actionDiv.style.gap = '0.5rem';
             
-            // Only show edit/delete buttons for non-admin courses (user's own courses)
-            if (!course.isAdmin) {
+            // Only show edit/delete buttons for user's own courses
+            if (!isAdminCourse) {
                 const editBtn = document.createElement('button');
                 editBtn.innerHTML = '✏️';
                 editBtn.style.cssText = 'background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: opacity 0.2s;';
@@ -1239,8 +1244,58 @@ function renderCourses() {
             
             card.appendChild(contentDiv);
             card.appendChild(actionDiv);
-            coursesList.appendChild(card);
-        });
+            return card;
+        };
+        
+        // Render User Courses section
+        if (userCourses.length > 0) {
+            const userSection = document.createElement('div');
+            userSection.style.marginBottom = '2rem';
+            
+            const userHeader = document.createElement('h3');
+            userHeader.textContent = '📚 Your Courses';
+            userHeader.style.cssText = 'font-size: 0.95rem; font-weight: 600; color: var(--text-main); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.5px;';
+            userSection.appendChild(userHeader);
+            
+            const userCoursesContainer = document.createElement('div');
+            userCoursesContainer.style.display = 'flex';
+            userCoursesContainer.style.flexDirection = 'column';
+            userCoursesContainer.style.gap = '1rem';
+            
+            userCourses.forEach(course => {
+                userCoursesContainer.appendChild(renderCourseCard(course, false));
+            });
+            
+            userSection.appendChild(userCoursesContainer);
+            coursesList.appendChild(userSection);
+        }
+        
+        // Render Admin Courses section
+        if (adminCourses.length > 0) {
+            const adminSection = document.createElement('div');
+            
+            const adminHeader = document.createElement('h3');
+            adminHeader.textContent = '🎓 Assigned Courses';
+            adminHeader.style.cssText = 'font-size: 0.95rem; font-weight: 600; color: var(--accent); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.5px;';
+            adminSection.appendChild(adminHeader);
+            
+            const adminCoursesContainer = document.createElement('div');
+            adminCoursesContainer.style.display = 'flex';
+            adminCoursesContainer.style.flexDirection = 'column';
+            adminCoursesContainer.style.gap = '1rem';
+            adminCoursesContainer.style.opacity = '0.95';
+            
+            adminCourses.forEach(course => {
+                const card = renderCourseCard(course, true);
+                // Add subtle styling to indicate read-only
+                card.style.borderLeft = '3px solid var(--accent)';
+                card.style.paddingLeft = '1rem';
+                adminCoursesContainer.appendChild(card);
+            });
+            
+            adminSection.appendChild(adminCoursesContainer);
+            coursesList.appendChild(adminSection);
+        }
     }
 }
 
