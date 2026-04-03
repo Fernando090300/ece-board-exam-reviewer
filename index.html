@@ -811,34 +811,55 @@
         </div>
     </div>
 
+    <!-- Manage Course Modal -->
+    <div id="admin-manage-course-modal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px;">
+            <h3 id="course-manage-title" style="margin-bottom: 1.5rem; color: var(--text-main);">Manage Course</h3>
+            
+            <div style="background: var(--bg-color); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem;">
+                <div style="margin-bottom: 1rem;">
+                    <p style="color: var(--text-muted); font-size: 0.9rem;">Course Statistics:</p>
+                    <p style="color: var(--text-main); margin: 0.5rem 0;"><strong id="course-manage-total">0</strong> Questions</p>
+                    <p style="color: var(--success); margin: 0.5rem 0;">🌐 Public: <strong id="course-manage-public">0</strong></p>
+                    <p style="color: var(--error); margin: 0.5rem 0;">🔒 Private: <strong id="course-manage-private">0</strong></p>
+                </div>
+            </div>
+            
+            <p style="color: var(--text-main); margin-bottom: 1rem; text-align: center;">Change visibility for all questions in this course:</p>
+            
+            <div style="display: flex; gap: 1rem;">
+                <button id="course-manage-public-btn" class="btn btn-primary" style="flex: 1; padding: 0.75rem;">🌐 Make All Public</button>
+                <button id="course-manage-private-btn" class="btn btn-secondary" style="flex: 1; padding: 0.75rem;">🔒 Make All Private</button>
+                <button id="course-manage-cancel-btn" class="btn btn-secondary" style="flex: 1; padding: 0.75rem;">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Manage Access Modal -->
     <div id="admin-manage-access-modal" class="modal-overlay hidden">
         <div class="modal-content" style="max-width: 700px; max-height: 80vh; overflow-y: auto;">
-            <h3 style="margin-bottom: 1.5rem; color: var(--text-main);">Bulk Assign Questions to Users</h3>
+            <h3 style="margin-bottom: 1.5rem; color: var(--text-main);">Assign Courses to Users</h3>
             
-            <!-- Step 1: Select Questions -->
+            <!-- Step 1: Select Courses -->
             <div style="margin-bottom: 2rem;">
-                <h4 style="color: var(--text-main); margin-bottom: 1rem;">Step 1: Select Questions</h4>
+                <h4 style="color: var(--text-main); margin-bottom: 1rem;">Step 1: Select Courses</h4>
                 <select id="admin-subject-filter" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); margin-bottom: 1rem;">
                     <option value="">All Subjects</option>
-                    <option value="Communications">Communications</option>
+                    <option value="Mathematics">Mathematics</option>
                     <option value="Electronics">Electronics</option>
-                    <option value="Power Systems">Power Systems</option>
-                    <option value="Control Systems">Control Systems</option>
-                    <option value="Digital Systems">Digital Systems</option>
-                    <option value="Signal Processing">Signal Processing</option>
-                    <option value="Electromagnetics">Electromagnetics</option>
+                    <option value="GEAS">GEAS</option>
+                    <option value="EST">EST</option>
                 </select>
 
                 <div style="border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; max-height: 250px; overflow-y: auto;">
                     <div id="admin-access-questions-list" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
                 </div>
-                <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.9rem;"><span id="admin-access-selected-count">0</span> questions selected</p>
+                <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.9rem;"><span id="admin-access-selected-count">0</span> selected</p>
             </div>
 
-            <!-- Step 2: Select Users -->
+            <!-- Step 2: Enter User Emails -->
             <div style="margin-bottom: 2rem;">
-                <h4 style="color: var(--text-main); margin-bottom: 1rem;">Step 2: Select Users to Assign</h4>
+                <h4 style="color: var(--text-main); margin-bottom: 1rem;">Step 2: Enter User Emails</h4>
                 <div style="border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; max-height: 250px; overflow-y: auto;">
                     <div id="admin-access-users-list" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
                 </div>
@@ -846,7 +867,7 @@
             </div>
 
             <div style="display: flex; gap: 1rem;">
-                <button id="admin-manage-access-save-btn" class="btn btn-primary">Assign Questions</button>
+                <button id="admin-manage-access-save-btn" class="btn btn-primary">Assign Courses</button>
                 <button id="admin-manage-access-cancel-btn" class="btn btn-secondary">Cancel</button>
             </div>
         </div>
@@ -890,21 +911,18 @@
                 </div>
             </div>
 
-            <!-- Questions List Table -->
+            <!-- Courses List Table -->
             <div style="background: var(--card-bg); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 2rem;">
-                <h2 style="color: var(--text-main); margin-bottom: 1.5rem;">All Questions</h2>
+                <h2 style="color: var(--text-main); margin-bottom: 1.5rem;">All Courses</h2>
                 
                 <!-- Filters -->
                 <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
                     <select id="admin-filter-subject" style="padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
                         <option value="">All Subjects</option>
-                        <option value="Communications">Communications</option>
+                        <option value="Mathematics">Mathematics</option>
                         <option value="Electronics">Electronics</option>
-                        <option value="Power Systems">Power Systems</option>
-                        <option value="Control Systems">Control Systems</option>
-                        <option value="Digital Systems">Digital Systems</option>
-                        <option value="Signal Processing">Signal Processing</option>
-                        <option value="Electromagnetics">Electromagnetics</option>
+                        <option value="GEAS">GEAS</option>
+                        <option value="EST">EST</option>
                     </select>
                     <select id="admin-filter-visibility" style="padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
                         <option value="">All Visibility</option>
@@ -913,12 +931,12 @@
                     </select>
                 </div>
 
-                <!-- Questions Table -->
+                <!-- Courses Table -->
                 <div style="overflow-x: auto;">
                     <table id="admin-questions-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
                         <thead>
                             <tr style="border-bottom: 2px solid var(--border);">
-                                <th style="padding: 1rem; text-align: left; color: var(--text-main); font-weight: 600;">Question</th>
+                                <th style="padding: 1rem; text-align: left; color: var(--text-main); font-weight: 600;">Course</th>
                                 <th style="padding: 1rem; text-align: left; color: var(--text-main); font-weight: 600;">Subject</th>
                                 <th style="padding: 1rem; text-align: center; color: var(--text-main); font-weight: 600;">Visibility</th>
                                 <th style="padding: 1rem; text-align: center; color: var(--text-main); font-weight: 600;">Actions</th>

@@ -991,6 +991,7 @@ if (!eceDB) {
         title: "Calculus 101 Quick-start",
         questions: [
             {
+                id: "q_" + Date.now() + "_default",
                 question: "Calculate the total equivalent capacitance of three 10μF capacitors connected in series.",
                 options: ["30 μF", "3.33 μF", "10 μF", "0.3 μF"],
                 correct: 1, subject: "Mathematics"
@@ -998,6 +999,17 @@ if (!eceDB) {
         ]
     });
     saveExamData(eceDB);
+} else {
+    // Ensure all questions have IDs (for backward compatibility with old data)
+    for (const subject in eceDB) {
+        for (const course of eceDB[subject].courses || []) {
+            for (const question of course.questions || []) {
+                if (!question.id) {
+                    question.id = "q_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
+                }
+            }
+        }
+    }
 }
 
 let activeSubject = null;
@@ -1211,11 +1223,31 @@ function renderCourses() {
 
 // 3. Question Management / Course Studio
 function openCourseStudio(course) {
+    console.log('📖 Opening course studio for:', course.title, course);
+    
+    if (!course || !course.id) {
+        console.error('❌ Invalid course object:', course);
+        showNotification('Error: Could not open course', 'error');
+        return;
+    }
+    
     activeCourseId = course.id;
+    
+    // Find DOM elements
+    const moduleStudioEl = document.getElementById('module-studio');
+    const courseStudioEl = document.getElementById('course-studio');
+    const studioCourseTitle = document.getElementById('studio-course-title');
+    
+    if (!moduleStudioEl || !courseStudioEl || !studioCourseTitle) {
+        console.error('❌ Course studio DOM elements not found', { moduleStudioEl, courseStudioEl, studioCourseTitle });
+        showNotification('Error: Course studio interface not loaded', 'error');
+        return;
+    }
+    
     studioCourseTitle.textContent = course.title;
     
-    moduleStudio.classList.add('hidden');
-    courseStudio.classList.remove('hidden');
+    moduleStudioEl.classList.add('hidden');
+    courseStudioEl.classList.remove('hidden');
     
     // Default to Questions view
     switchToQuestionsTab();
@@ -1405,6 +1437,7 @@ processImportBtn.addEventListener('click', () => {
         // Validation - Must have 4 options and a correct answer marked
         if (options.length === 4 && correctIdx >= 0) {
             parsedQuestions.push({
+                id: "q_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9),
                 question,
                 options,
                 correct: correctIdx,
@@ -3120,6 +3153,18 @@ function refreshEceDB() {
     const freshData = JSON.parse(localStorage.getItem(userDataKey));
     if (freshData) {
         eceDB = freshData;
+        
+        // Ensure all questions have IDs (for backward compatibility)
+        for (const subject in eceDB) {
+            for (const course of eceDB[subject].courses || []) {
+                for (const question of course.questions || []) {
+                    if (!question.id) {
+                        question.id = "q_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
+                    }
+                }
+            }
+        }
+        
         console.log('🔄 eceDB refreshed from localStorage:', { userDataKey, totalQuestions: Object.values(eceDB).reduce((sum, s) => sum + (s.courses?.reduce((cs, c) => cs + (c.questions?.length || 0), 0) || 0), 0) });
     } else {
         console.warn('⚠️ No exam data found for user:', userDataKey);
@@ -3236,59 +3281,195 @@ function renderAdminDashboard() {
     const uniqueUsers = Object.keys(allUsers).length;
     document.getElementById('admin-stats-users').textContent = uniqueUsers;
     
-    // Render questions table
+    // Render courses table (not questions)
     const tbody = document.getElementById('admin-questions-tbody');
     if (!tbody) return;
     
+    // Get filter values
+    const selectedSubject = document.getElementById('admin-filter-subject').value;
+    const selectedVisibility = document.getElementById('admin-filter-visibility').value;
+    
     tbody.innerHTML = '';
     
-    let hasQuestions = false;
+    let hasCourses = false;
     for (const subject in eceDB) {
+        // Skip subject if filter is applied and doesn't match
+        if (selectedSubject && subject !== selectedSubject) continue;
+        
         for (const course of eceDB[subject].courses || []) {
+            // Determine course visibility based on its questions
+            let hasPrivate = false;
+            let hasPublic = false;
+            let totalUsers = new Set();
+            
             for (const question of course.questions || []) {
-                hasQuestions = true;
                 const visibility = question.visibility || 'public';
-                const visibilityBadge = visibility === 'public' 
-                    ? '🌐 Public' 
-                    : `🔒 Private (${(question.assignedTo || []).length} users)`;
-                
-                const row = document.createElement('tr');
-                row.style.borderBottom = '1px solid var(--border)';
-                row.innerHTML = `
-                    <td style="padding: 1rem; max-width: 300px; overflow: hidden; text-overflow: ellipsis;">${question.question.substring(0, 60)}...</td>
-                    <td style="padding: 1rem;">${subject}</td>
-                    <td style="padding: 1rem; text-align: center;">${visibilityBadge}</td>
-                    <td style="padding: 1rem; text-align: center;">
-                        <button class="admin-btn-manage-question" data-question-id="${question.id}" data-subject="${subject}" style="padding: 0.5rem 1rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem; margin-right: 0.5rem;">Manage</button>
-                        <button class="admin-btn-delete-question" data-question-id="${question.id}" data-subject="${subject}" style="padding: 0.5rem 1rem; background: var(--error); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;">Delete</button>
-                    </td>
-                `;
-                tbody.appendChild(row);
+                if (visibility === 'public') {
+                    hasPublic = true;
+                } else {
+                    hasPrivate = true;
+                    if (question.assignedTo) {
+                        question.assignedTo.forEach(u => totalUsers.add(u));
+                    }
+                }
             }
+            
+            // Determine overall course visibility
+            let courseVisibility = 'public';
+            if (hasPrivate && !hasPublic) {
+                courseVisibility = 'private';
+            } else if (hasPrivate && hasPublic) {
+                courseVisibility = 'mixed';
+            }
+            
+            // Skip course if visibility filter is applied and doesn't match
+            if (selectedVisibility && courseVisibility !== selectedVisibility) continue;
+            
+            hasCourses = true;
+            
+            let visibilityBadge;
+            if (courseVisibility === 'public') {
+                visibilityBadge = '🌐 Public';
+            } else if (courseVisibility === 'private') {
+                visibilityBadge = `🔒 Private (${totalUsers.size} users)`;
+            } else {
+                visibilityBadge = `🔀 Mixed (${totalUsers.size} users)`;
+            }
+            
+            const row = document.createElement('tr');
+            row.style.borderBottom = '1px solid var(--border)';
+            row.innerHTML = `
+                <td style="padding: 1rem; max-width: 300px; overflow: hidden; text-overflow: ellipsis;"><strong>${course.title}</strong> <br><span style="font-size:0.85rem; color:var(--text-muted);">${(course.questions || []).length} questions</span></td>
+                <td style="padding: 1rem;">${subject}</td>
+                <td style="padding: 1rem; text-align: center;">${visibilityBadge}</td>
+                <td style="padding: 1rem; text-align: center;">
+                    <button class="admin-btn-manage-course" data-course-id="${course.id}" data-subject="${subject}" style="padding: 0.5rem 1rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem; margin-right: 0.5rem;">Manage</button>
+                    <button class="admin-btn-delete-course" data-course-id="${course.id}" data-subject="${subject}" style="padding: 0.5rem 1rem; background: var(--error); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-size: 0.85rem;">Delete</button>
+                </td>
+            `;
+            tbody.appendChild(row);
         }
     }
     
-    if (!hasQuestions) {
-        tbody.innerHTML = '<tr style="border-bottom: 1px solid var(--border);"><td colspan="4" style="padding: 2rem; text-align: center; color: var(--text-muted);">No questions yet. Add one using the form above.</td></tr>';
+    if (!hasCourses) {
+        tbody.innerHTML = '<tr style="border-bottom: 1px solid var(--border);"><td colspan="4" style="padding: 2rem; text-align: center; color: var(--text-muted);">No courses match your filters.</td></tr>';
     }
     
-    // Attach event listeners for manage buttons
-    document.querySelectorAll('.admin-btn-manage-question').forEach(btn => {
+    // Attach event listeners for manage buttons (manage ALL questions in the course)
+    document.querySelectorAll('.admin-btn-manage-course').forEach(btn => {
         btn.addEventListener('click', () => {
-            const questionId = btn.dataset.questionId;
-            showAdminVisibilityModal(questionId);
+            const courseId = btn.dataset.courseId;
+            const subject = btn.dataset.subject;
+            showCourseManageModal(courseId, subject);
         });
     });
     
     // Attach event listeners for delete buttons
-    document.querySelectorAll('.admin-btn-delete-question').forEach(btn => {
+    document.querySelectorAll('.admin-btn-delete-course').forEach(btn => {
         btn.addEventListener('click', () => {
-            const questionId = btn.dataset.questionId;
-            if (confirm('Are you sure you want to delete this question?')) {
-                deleteQuestion(questionId);
+            const courseId = btn.dataset.courseId;
+            const subject = btn.dataset.subject;
+            const course = eceDB[subject].courses.find(c => c.id === courseId);
+            if (course && confirm(`Are you sure you want to delete "${course.title}" and all its questions?`)) {
+                const courseIndex = eceDB[subject].courses.findIndex(c => c.id === courseId);
+                if (courseIndex > -1) {
+                    eceDB[subject].courses.splice(courseIndex, 1);
+                    saveExamData(eceDB);
+                    if (currentUser) {
+                        saveUserDataToFirestore(currentUser.id, eceDB);
+                    }
+                    showNotification(`Course "${course.title}" deleted`, 'success');
+                    renderAdminDashboard();
+                }
             }
         });
     });
+}
+
+// Manage all questions in a course at once
+function showCourseManageModal(courseId, subject) {
+    refreshEceDB();
+    
+    const course = eceDB[subject]?.courses?.find(c => c.id === courseId);
+    if (!course) {
+        showNotification('Course not found', 'error');
+        return;
+    }
+    
+    // Count questions by visibility
+    let publicCount = 0, privateCount = 0;
+    
+    for (const question of course.questions || []) {
+        const visibility = question.visibility || 'public';
+        if (visibility === 'public') {
+            publicCount++;
+        } else {
+            privateCount++;
+        }
+    }
+    
+    // Update modal content
+    document.getElementById('course-manage-title').textContent = `Manage: ${course.title}`;
+    document.getElementById('course-manage-total').textContent = course.questions?.length || 0;
+    document.getElementById('course-manage-public').textContent = publicCount;
+    document.getElementById('course-manage-private').textContent = privateCount;
+    
+    // Show modal
+    const modal = document.getElementById('admin-manage-course-modal');
+    modal.classList.remove('hidden');
+    
+    // Reset button styles
+    const publicBtn = document.getElementById('course-manage-public-btn');
+    const privateBtn = document.getElementById('course-manage-private-btn');
+    
+    // Highlight the button that matches current state
+    if (publicCount > privateCount) {
+        // More public questions - highlight public button
+        publicBtn.classList.remove('btn-secondary');
+        publicBtn.classList.add('btn-primary');
+        privateBtn.classList.remove('btn-primary');
+        privateBtn.classList.add('btn-secondary');
+    } else {
+        // More private questions - highlight private button
+        privateBtn.classList.remove('btn-secondary');
+        privateBtn.classList.add('btn-primary');
+        publicBtn.classList.remove('btn-primary');
+        publicBtn.classList.add('btn-secondary');
+    }
+    
+    // Public button
+    document.getElementById('course-manage-public-btn').onclick = async () => {
+        for (const question of course.questions || []) {
+            question.visibility = 'public';
+            question.assignedTo = [];
+        }
+        saveExamData(eceDB);
+        if (currentUser) {
+            await saveUserDataToFirestore(currentUser.id, eceDB);
+        }
+        showNotification(`All questions in "${course.title}" set to public`, 'success');
+        modal.classList.add('hidden');
+        renderAdminDashboard();
+    };
+    
+    // Private button
+    document.getElementById('course-manage-private-btn').onclick = async () => {
+        for (const question of course.questions || []) {
+            question.visibility = 'private';
+        }
+        saveExamData(eceDB);
+        if (currentUser) {
+            await saveUserDataToFirestore(currentUser.id, eceDB);
+        }
+        showNotification(`All questions in "${course.title}" set to private`, 'success');
+        modal.classList.add('hidden');
+        renderAdminDashboard();
+    };
+    
+    // Cancel button
+    document.getElementById('course-manage-cancel-btn').onclick = () => {
+        modal.classList.add('hidden');
+    };
 }
 
 function showAdminVisibilityModal(questionId) {
@@ -3437,28 +3618,25 @@ function showManageAccessModal() {
     const modal = document.getElementById('admin-manage-access-modal');
     modal.classList.remove('hidden');
     
-    const selectedQuestions = new Set();
-    const selectedUsers = new Set();
+    const selectedCourses = new Set(); // Will store course IDs
     
-    // Populate questions
+    // Populate courses
     const questionsList = document.getElementById('admin-access-questions-list');
-    const allQuestions = [];
+    const allCourses = [];
     
     for (const subject in eceDB) {
         for (const course of eceDB[subject].courses || []) {
-            for (const q of course.questions || []) {
-                allQuestions.push({ ...q, subject, course: course.name });
-            }
+            allCourses.push({ ...course, subject });
         }
     }
     
     const subjectFilter = document.getElementById('admin-subject-filter');
-    const updateQuestions = () => {
+    const updateCourses = () => {
         questionsList.innerHTML = '';
         const filter = subjectFilter.value;
         
-        allQuestions.forEach(q => {
-            if (!filter || q.subject === filter) {
+        allCourses.forEach(course => {
+            if (!filter || course.subject === filter) {
                 const label = document.createElement('label');
                 label.style.cssText = 'display:flex; align-items:center; gap:0.5rem; cursor:pointer; padding:0.5rem;';
                 const checkbox = document.createElement('input');
@@ -3466,60 +3644,69 @@ function showManageAccessModal() {
                 checkbox.style.cursor = 'pointer';
                 checkbox.onchange = () => {
                     if (checkbox.checked) {
-                        selectedQuestions.add(q.id);
+                        selectedCourses.add(course.id);
                     } else {
-                        selectedQuestions.delete(q.id);
+                        selectedCourses.delete(course.id);
                     }
-                    document.getElementById('admin-access-selected-count').textContent = selectedQuestions.size;
+                    // Calculate total questions in selected courses
+                    let totalQuestions = 0;
+                    selectedCourses.forEach(courseId => {
+                        const foundCourse = allCourses.find(c => c.id === courseId);
+                        if (foundCourse) totalQuestions += (foundCourse.questions || []).length;
+                    });
+                    document.getElementById('admin-access-selected-count').textContent = selectedCourses.size + ' course(s), ' + totalQuestions + ' question(s)';
                 };
                 label.appendChild(checkbox);
-                label.appendChild(document.createTextNode(q.question.substring(0, 50) + '...'));
+                label.appendChild(document.createTextNode(`${course.title} (${(course.questions || []).length} questions)`));
                 questionsList.appendChild(label);
             }
         });
     };
     
-    subjectFilter.onchange = updateQuestions;
-    updateQuestions();
+    subjectFilter.onchange = updateCourses;
+    updateCourses();
     
-    // Populate users (load from Firebase or create dummy list)
+    // Populate users - simple email input
     const usersList = document.getElementById('admin-access-users-list');
-    // For now, show a simple way to enter user emails
     usersList.innerHTML = '<input type="text" id="admin-user-emails" placeholder="Enter email addresses (one per line)" style="width:100%; padding:0.75rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-color); color:var(--text-main); min-height:150px; font-family:monospace;">';
     
     // Save handler
-    document.getElementById('admin-manage-access-save-btn').onclick = () => {
-        if (selectedQuestions.size === 0) {
-            showNotification('Please select at least one question', 'error');
+    document.getElementById('admin-manage-access-save-btn').onclick = async () => {
+        if (selectedCourses.size === 0) {
+            showNotification('Please select at least one course', 'error');
             return;
         }
         
         const emailsText = document.getElementById('admin-user-emails').value;
-        const userEmails = emailsText.split('\n').map(e => e.trim()).filter(e => e);
+        const userEmails = emailsText.split('\n').map(e => e.trim().toLowerCase()).filter(e => e);
         
         if (userEmails.length === 0) {
             showNotification('Please enter at least one user email', 'error');
             return;
         }
         
-        // Update all selected questions with the assigned users
-        selectedQuestions.forEach(questionId => {
+        // Assign all questions in selected courses to the users
+        let questionsAssigned = 0;
+        selectedCourses.forEach(courseId => {
             for (const subject in eceDB) {
-                for (const course of eceDB[subject].courses || []) {
+                const course = eceDB[subject].courses.find(c => c.id === courseId);
+                if (course) {
                     for (const q of course.questions || []) {
-                        if (q.id === questionId) {
-                            q.visibility = 'private';
-                            q.assignedTo = userEmails;
-                        }
+                        q.visibility = 'private';
+                        q.assignedTo = userEmails;
+                        questionsAssigned++;
                     }
                 }
             }
         });
         
         saveExamData(eceDB);
-        saveUserDataToFirestore(currentUser.id, eceDB);
-        showNotification(`${selectedQuestions.size} question(s) assigned to ${userEmails.length} user(s)`, 'success');
+        if (currentUser) {
+            await saveUserDataToFirestore(currentUser.id, eceDB);
+        }
+        showNotification(`${questionsAssigned} question(s) in ${selectedCourses.size} course(s) assigned to ${userEmails.length} user(s)`, 'success');
         modal.classList.add('hidden');
+        selectedCourses.clear();
         renderAdminDashboard();
     };
     
@@ -3562,6 +3749,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 console.log('✅ Exam data loaded from Firebase on page reload, refreshing eceDB...');
                 // Reload eceDB from localStorage with the correct user-specific key
                 eceDB = JSON.parse(localStorage.getItem(userDataKey));
+                
+                // Ensure all questions have IDs (for backward compatibility)
+                for (const subject in eceDB) {
+                    for (const course of eceDB[subject].courses || []) {
+                        for (const question of course.questions || []) {
+                            if (!question.id) {
+                                question.id = "q_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9);
+                            }
+                        }
+                    }
+                }
             }
             
             // Load exam history (test results) from Firebase
