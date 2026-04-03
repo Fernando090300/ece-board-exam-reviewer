@@ -1846,33 +1846,50 @@ function renderLessons(subject) {
 async function getAccessibleLessons(subject) {
     // Start with user's own lessons
     let allLessons = JSON.parse(JSON.stringify(eceDB[subject].lessons || []));
+    console.log('📚 Getting accessible lessons for subject:', subject);
+    console.log('👤 User lessons count:', allLessons.length);
     
     // If logged in, also fetch admin's lessons from Firebase (only published ones)
     if (currentUser && db) {
+        console.log('🔍 Looking for admin lessons...');
         try {
             const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
+            console.log('👨‍💼 Found', adminsSnapshot.docs.length, 'admin(s)');
             
             for (const adminDoc of adminsSnapshot.docs) {
                 const adminId = adminDoc.id;
+                console.log('📋 Checking admin ID:', adminId);
+                
                 const adminExamDataSnap = await db.collection('examData').doc(adminId).get();
                 
                 if (adminExamDataSnap.exists) {
                     const adminData = adminExamDataSnap.data();
+                    console.log('📄 Admin data subjects:', Object.keys(adminData));
                     
                     // Get admin's PUBLISHED lessons for this subject
                     if (adminData[subject] && adminData[subject].lessons) {
-                        const adminLessons = adminData[subject].lessons.filter(lesson => 
-                            lesson.isAdmin === true && lesson.isPublished === true
-                        );
+                        console.log('📖 Found lessons array for subject:', subject, 'Count:', adminData[subject].lessons.length);
+                        const adminLessons = adminData[subject].lessons.filter(lesson => {
+                            const isAdminLesson = lesson.isAdmin === true;
+                            const isPublished = lesson.isPublished === true;
+                            console.log(`  - Lesson "${lesson.title}": isAdmin=${isAdminLesson}, isPublished=${isPublished}`);
+                            return isAdminLesson && isPublished;
+                        });
+                        console.log('✅ Published admin lessons:', adminLessons.length);
                         allLessons = allLessons.concat(adminLessons);
+                    } else {
+                        console.log('⚠️ No lessons found for subject:', subject);
                     }
                 }
             }
         } catch (error) {
-            console.warn('Could not load admin lessons:', error);
+            console.warn('❌ Could not load admin lessons:', error);
         }
+    } else {
+        console.warn('⚠️ Not logged in or db not available');
     }
     
+    console.log('📊 Total lessons to display:', allLessons.length);
     return allLessons;
 }
 
