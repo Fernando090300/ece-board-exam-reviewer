@@ -1199,44 +1199,114 @@ function renderCourses() {
         
         // Create main container with two columns
         const mainContainer = document.createElement('div');
-        mainContainer.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; width: 100%;';
+        mainContainer.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; width: 100%; max-width: 100%; align-items: start;';
         
         // Helper function to render course card
         const renderCourseCard = (course, isAdminCourse = false) => {
             const card = document.createElement('div');
             card.className = 'course-card';
-            card.style.display = 'flex';
-            card.style.justifyContent = 'space-between';
-            card.style.alignItems = 'flex-start';
-            
-            const contentDiv = document.createElement('div');
-            contentDiv.style.flex = '1';
-            contentDiv.style.cursor = 'pointer';
-            contentDiv.innerHTML = `
-                <div class="course-card-title">${course.title}</div>
-                <div class="course-card-meta">${course.questions.length} Questions</div>
+            card.style.cssText = `
+                display: flex;
+                flex-direction: column;
+                justify-content: space-between;
+                align-items: flex-start;
+                padding: 2rem;
+                min-height: 300px;
+                height: 100%;
+                background: linear-gradient(135deg, var(--card-bg) 0%, rgba(255,165,0,0.05) 100%);
+                border: 2px solid var(--border);
+                border-radius: var(--radius-lg);
+                cursor: pointer;
+                transition: all 0.3s ease;
+                position: relative;
             `;
-            contentDiv.onclick = () => openCourseStudio(course);
             
+            card.onmouseenter = () => {
+                card.style.borderColor = isAdminCourse ? 'var(--accent)' : 'var(--primary)';
+                card.style.transform = 'translateY(-4px)';
+                card.style.boxShadow = `0 8px 16px rgba(${isAdminCourse ? '255,165,0' : '100,150,255'},0.2)`;
+            };
+            
+            card.onmouseleave = () => {
+                card.style.borderColor = 'var(--border)';
+                card.style.transform = 'translateY(0)';
+                card.style.boxShadow = 'none';
+            };
+            
+            // Header section with title
+            const headerDiv = document.createElement('div');
+            headerDiv.style.cssText = 'width: 100%; margin-bottom: 1.5rem;';
+            
+            const titleDiv = document.createElement('h4');
+            titleDiv.textContent = course.title;
+            titleDiv.style.cssText = 'font-size: 1.5rem; font-weight: 700; color: var(--text-main); margin: 0; word-break: break-word; line-height: 1.3;';
+            headerDiv.appendChild(titleDiv);
+            
+            // Question count badge
+            const badgeDiv = document.createElement('div');
+            badgeDiv.style.cssText = `
+                display: inline-block;
+                margin-top: 1rem;
+                padding: 0.75rem 1.25rem;
+                background: ${isAdminCourse ? 'rgba(255,165,0,0.15)' : 'rgba(100,150,255,0.15)'};
+                color: ${isAdminCourse ? 'var(--accent)' : 'var(--primary)'};
+                border-radius: 1rem;
+                font-size: 1rem;
+                font-weight: 700;
+            `;
+            badgeDiv.textContent = `${course.questions.length} Question${course.questions.length !== 1 ? 's' : ''}`;
+            headerDiv.appendChild(badgeDiv);
+            
+            card.appendChild(headerDiv);
+            
+            // Spacer
+            const spacer = document.createElement('div');
+            spacer.style.flex = '1';
+            card.appendChild(spacer);
+            
+            // Action buttons
             const actionDiv = document.createElement('div');
-            actionDiv.style.display = 'flex';
-            actionDiv.style.gap = '0.5rem';
+            actionDiv.style.cssText = 'display: flex; gap: 1rem; width: 100%;';
             
             // Only show edit/delete buttons for user's own courses
             if (!isAdminCourse) {
                 const editBtn = document.createElement('button');
-                editBtn.innerHTML = '✏️';
-                editBtn.style.cssText = 'background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: opacity 0.2s;';
-                editBtn.title = 'Edit course name';
+                editBtn.innerHTML = '✏️ Edit';
+                editBtn.style.cssText = `
+                    flex: 1;
+                    padding: 0.85rem 1.25rem;
+                    background: var(--primary);
+                    color: white;
+                    border: none;
+                    border-radius: var(--radius);
+                    cursor: pointer;
+                    font-weight: 700;
+                    font-size: 1rem;
+                    transition: background 0.2s;
+                `;
+                editBtn.onmouseover = () => editBtn.style.opacity = '0.9';
+                editBtn.onmouseout = () => editBtn.style.opacity = '1';
                 editBtn.onclick = (e) => {
                     e.stopPropagation();
                     editCourseName(course);
                 };
                 
                 const deleteBtn = document.createElement('button');
-                deleteBtn.innerHTML = '🗑️';
-                deleteBtn.style.cssText = 'background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 0.25rem; transition: opacity 0.2s; color: var(--error);';
-                deleteBtn.title = 'Delete course';
+                deleteBtn.innerHTML = '🗑️ Delete';
+                deleteBtn.style.cssText = `
+                    flex: 1;
+                    padding: 0.85rem 1.25rem;
+                    background: var(--error);
+                    color: white;
+                    border: none;
+                    border-radius: var(--radius);
+                    cursor: pointer;
+                    font-weight: 700;
+                    font-size: 1rem;
+                    transition: background 0.2s;
+                `;
+                deleteBtn.onmouseover = () => deleteBtn.style.opacity = '0.9';
+                deleteBtn.onmouseout = () => deleteBtn.style.opacity = '1';
                 deleteBtn.onclick = (e) => {
                     e.stopPropagation();
                     deleteCourse(course);
@@ -1244,10 +1314,39 @@ function renderCourses() {
                 
                 actionDiv.appendChild(editBtn);
                 actionDiv.appendChild(deleteBtn);
+            } else {
+                const openBtn = document.createElement('button');
+                openBtn.innerHTML = '📖 Open';
+                openBtn.style.cssText = `
+                    width: 100%;
+                    padding: 0.85rem 1.25rem;
+                    background: var(--accent);
+                    color: white;
+                    border: none;
+                    border-radius: var(--radius);
+                    cursor: pointer;
+                    font-weight: 700;
+                    font-size: 1rem;
+                    transition: background 0.2s;
+                `;
+                openBtn.onmouseover = () => openBtn.style.opacity = '0.9';
+                openBtn.onmouseout = () => openBtn.style.opacity = '1';
+                openBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    openCourseStudio(course);
+                };
+                actionDiv.appendChild(openBtn);
             }
             
-            card.appendChild(contentDiv);
             card.appendChild(actionDiv);
+            
+            // Click anywhere on card to open
+            card.addEventListener('click', (e) => {
+                if (!e.target.closest('button')) {
+                    openCourseStudio(course);
+                }
+            });
+            
             return card;
         };
         
@@ -1256,13 +1355,11 @@ function renderCourses() {
         
         const userHeader = document.createElement('h3');
         userHeader.textContent = '📚 Your Courses';
-        userHeader.style.cssText = 'font-size: 0.95rem; font-weight: 600; color: var(--text-main); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.5px;';
+        userHeader.style.cssText = 'font-size: 1.1rem; font-weight: 700; color: var(--text-main); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.5px;';
         leftColumn.appendChild(userHeader);
         
         const userCoursesContainer = document.createElement('div');
-        userCoursesContainer.style.display = 'flex';
-        userCoursesContainer.style.flexDirection = 'column';
-        userCoursesContainer.style.gap = '1rem';
+        userCoursesContainer.style.cssText = 'display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: stretch;';
         
         if (userCourses.length > 0) {
             userCourses.forEach(course => {
@@ -1270,8 +1367,8 @@ function renderCourses() {
             });
         } else {
             const empty = document.createElement('p');
-            empty.textContent = 'No courses yet. Create one to get started!';
-            empty.style.cssText = 'color: var(--text-muted); font-size: 0.9rem; padding: 2rem 1rem; text-align: center; background: var(--card-bg); border-radius: var(--radius); border: 1px dashed var(--border);';
+            empty.textContent = '📝 No courses yet. Create one to get started!';
+            empty.style.cssText = 'color: var(--text-muted); font-size: 0.95rem; padding: 2rem 1rem; text-align: center; background: var(--card-bg); border-radius: var(--radius); border: 2px dashed var(--border);';
             userCoursesContainer.appendChild(empty);
         }
         
@@ -1283,26 +1380,21 @@ function renderCourses() {
         
         const adminHeader = document.createElement('h3');
         adminHeader.textContent = '🎓 Assigned Courses';
-        adminHeader.style.cssText = 'font-size: 0.95rem; font-weight: 600; color: var(--accent); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.5px;';
+        adminHeader.style.cssText = 'font-size: 1.1rem; font-weight: 700; color: var(--accent); margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.5px;';
         rightColumn.appendChild(adminHeader);
         
         const adminCoursesContainer = document.createElement('div');
-        adminCoursesContainer.style.display = 'flex';
-        adminCoursesContainer.style.flexDirection = 'column';
-        adminCoursesContainer.style.gap = '1rem';
+        adminCoursesContainer.style.cssText = 'display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: stretch;';
         
         if (adminCourses.length > 0) {
             adminCourses.forEach(course => {
                 const card = renderCourseCard(course, true);
-                // Add styling to indicate read-only
-                card.style.borderLeft = '3px solid var(--accent)';
-                card.style.paddingLeft = '1rem';
                 adminCoursesContainer.appendChild(card);
             });
         } else {
             const empty = document.createElement('p');
-            empty.textContent = 'No assigned courses yet.';
-            empty.style.cssText = 'color: var(--text-muted); font-size: 0.9rem; padding: 2rem 1rem; text-align: center; background: var(--card-bg); border-radius: var(--radius); border: 1px dashed var(--border);';
+            empty.textContent = '🎯 No assigned courses yet.';
+            empty.style.cssText = 'color: var(--text-muted); font-size: 0.95rem; padding: 2rem 1rem; text-align: center; background: var(--card-bg); border-radius: var(--radius); border: 2px dashed var(--border);';
             adminCoursesContainer.appendChild(empty);
         }
         
