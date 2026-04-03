@@ -1507,7 +1507,7 @@ function openLessonsStudio(subject) {
     subjectsLanding.classList.add('hidden');
     
     // If admin, show admin lessons manager; if user, show regular lessons studio
-    if (isAdminAccount) {
+    if (isAdmin) {
         adminLessonsTitle.textContent = subject + ' - Admin Lessons Manager';
         lessonsStudio.classList.add('hidden');
         adminLessonsManager.classList.remove('hidden');
@@ -2080,7 +2080,7 @@ if (saveLessonBtn) {
         
         if (editingLesson) {
             // Edit existing lesson
-            if (editingLessonSubject && isAdminAccount) {
+            if (editingLessonSubject && isAdmin) {
                 // Admin editing admin lesson - save to Firebase
                 db.collection('examData').doc(currentUser.uid).get().then(doc => {
                     if (doc.exists) {
@@ -2113,7 +2113,7 @@ if (saveLessonBtn) {
             }
         } else {
             // Create new lesson
-            if (isAdminAccount) {
+            if (isAdmin) {
                 // Admin creating admin lesson - save to Firebase
                 const newLesson = {
                     id: 'lesson_' + Date.now(),
@@ -2246,7 +2246,7 @@ if (googleDriveOkBtn) {
             const pdfUrl = `https://drive.google.com/file/d/${fileId}/view`;
             
             // Check if it's an admin uploading to an admin lesson
-            if (isAdminAccount && currentLessonSubject && currentLessonForUpload.isAdmin) {
+            if (isAdmin && currentLessonSubject && currentLessonForUpload.isAdmin) {
                 // Save to Firebase
                 db.collection('examData').doc(currentUser.uid).get().then(doc => {
                     if (doc.exists) {
