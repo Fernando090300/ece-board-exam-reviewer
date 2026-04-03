@@ -1852,14 +1852,14 @@ function showMockBoardSettings() {
             subjectEl.appendChild(coursesContainerEl);
             subjectsContainer.appendChild(subjectEl);
         });
+        
+        // Add event listeners to quantity inputs (after DOM is created)
+        document.querySelectorAll('.mock-board-quantity-input').forEach(input => {
+            input.addEventListener('change', updateMockBoardTotal);
+        });
+        
+        updateMockBoardTotal();
     });
-    
-    // Add event listeners to quantity inputs
-    document.querySelectorAll('.mock-board-quantity-input').forEach(input => {
-        input.addEventListener('change', updateMockBoardTotal);
-    });
-    
-    updateMockBoardTotal();
 }
 
 function updateMockBoardTotal() {
@@ -1997,6 +1997,7 @@ function initializeMockBoard() {
         // Load first section
         loadNextSection();
     });
+}
 
 function loadNextSection() {
     if (currentSection >= subjects.length) {
