@@ -353,9 +353,11 @@ function loadCurrentUser() {
     if (sessionUser) {
         currentUser = sessionUser;
         
-        // Check if this user is an admin
-        isAdmin = sessionUser.email === ADMIN_EMAIL;
+        // Check if this user is an admin (case-insensitive)
+        isAdmin = (sessionUser.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
         console.log(`🔐 Admin status on load: ${isAdmin ? '✅ IS ADMIN' : '❌ Regular user'}`);
+        console.log(`📧 User email: ${sessionUser.email}`);
+        console.log(`🔑 Admin email: ${ADMIN_EMAIL}`);
         
         // Try to load profile from Firestore/localStorage as fallback
         if (db && firebaseAuth) {
@@ -529,9 +531,10 @@ function handleLogin() {
                 currentUser = { id: firebaseUser.uid, name: userData.name, email: firebaseUser.email };
                 currentUserProfile = userData; // Cache user profile
                 
-                // Check if user is admin
-                isAdmin = firebaseUser.email === ADMIN_EMAIL;
+                // Check if user is admin (case-insensitive)
+                isAdmin = (firebaseUser.email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
                 console.log(`🔐 Admin status: ${isAdmin ? '✅ IS ADMIN' : '❌ Regular user'}`);
+                console.log(`📧 User email: ${firebaseUser.email}, Admin email: ${ADMIN_EMAIL}`);
                 
                 localStorage.setItem('eceCurrentSession', JSON.stringify(currentUser));
                 
@@ -660,9 +663,10 @@ function handleRegister() {
             currentUser = { id: firebaseUser.uid, name: name, email: email };
             currentUserProfile = userData; // Cache user profile
             
-            // Check if this is the admin account
-            isAdmin = email === ADMIN_EMAIL;
+            // Check if this is the admin account (case-insensitive)
+            isAdmin = (email || '').toLowerCase() === ADMIN_EMAIL.toLowerCase();
             console.log(`🔐 Admin status on registration: ${isAdmin ? '✅ IS ADMIN' : '❌ Regular user'}`);
+            console.log(`📧 Registered email: ${email}, Admin email: ${ADMIN_EMAIL}`);
             
             localStorage.setItem('eceCurrentSession', JSON.stringify(currentUser));
             
