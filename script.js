@@ -1909,25 +1909,14 @@ async function getAccessibleQuestions() {
     // If logged in, also fetch admin's public questions from Firebase
     if (currentUser && db) {
         try {
-            console.log('🔍 getAccessibleQuestions: Looking for admins...');
             const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
-            console.log('🔍 getAccessibleQuestions: Found', adminsSnapshot.docs.length, 'admins');
-            console.log('📋 Admin docs:', adminsSnapshot.docs.map(d => ({ id: d.id, email: d.data().email, isAdmin: d.data().isAdmin })));
             
             for (const adminDoc of adminsSnapshot.docs) {
                 const adminId = adminDoc.id;
-                const adminEmail = adminDoc.data().email;
-                console.log('👤 getAccessibleQuestions: Processing admin', { adminId, adminEmail });
-                
                 const adminExamDataSnap = await db.collection('examData').doc(adminId).get();
-                console.log('📂 getAccessibleQuestions: Admin examData exists?', adminExamDataSnap.exists);
                 
                 if (adminExamDataSnap.exists) {
                     const adminData = adminExamDataSnap.data();
-                    console.log('📚 getAccessibleQuestions: Admin data structure:', {
-                        subjects: Object.keys(adminData),
-                        totalCourses: Object.values(adminData).reduce((sum, s) => sum + (s.courses?.length || 0), 0)
-                    });
                     
                     // Merge admin's public courses/questions into user's eceDB
                     for (const subject in adminData) {
@@ -1936,34 +1925,25 @@ async function getAccessibleQuestions() {
                         }
                         
                         for (const adminCourse of adminData[subject].courses || []) {
-                            console.log(`🔄 getAccessibleQuestions: Course "${adminCourse.title}" has ${(adminCourse.questions || []).length} questions`);
-                            
                             // Filter for only public questions
                             const publicQuestions = (adminCourse.questions || []).filter(q => 
                                 q.visibility === 'public' || !q.visibility
                             );
                             
-                            console.log(`   📊 ${publicQuestions.length} are public`);
-                            
                             if (publicQuestions.length > 0) {
                                 // Check if course already exists in user's data
                                 const existingCourse = allQuestions[subject].courses.find(c => c.id === adminCourse.id);
                                 if (!existingCourse) {
-                                    console.log(`   ✅ Adding "${adminCourse.title}"`);
                                     // Add admin's course with only public questions
                                     allQuestions[subject].courses.push({
                                         ...adminCourse,
                                         questions: publicQuestions,
                                         isAdmin: true
                                     });
-                                } else {
-                                    console.log(`   ⏭️ "${adminCourse.title}" already exists`);
                                 }
                             }
                         }
                     }
-                } else {
-                    console.log('   ⚠️ No examData in Firebase for this admin');
                 }
             }
         } catch (error) {
@@ -3881,26 +3861,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 try {
                     const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
                     console.log('🔍 Found admins with isAdmin=true:', adminsSnapshot.docs.length);
-                    console.log('📋 All admin docs found:', adminsSnapshot.docs.map(d => ({ id: d.id, email: d.data().email, isAdmin: d.data().isAdmin })));
                     
                     for (const adminDoc of adminsSnapshot.docs) {
                         const adminId = adminDoc.id;
-                        const adminEmail = adminDoc.data().email;
-                        console.log('👤 Checking admin:', { adminId, adminEmail });
-                        
                         const adminExamDataSnap = await db.collection('examData').doc(adminId).get();
-                        console.log('📂 Admin examData exists?', adminExamDataSnap.exists, 'for', adminId);
                         
                         if (adminExamDataSnap.exists) {
                             const adminData = adminExamDataSnap.data();
-                            console.log('📚 Admin courses structure:', {
-                                subjects: Object.keys(adminData),
-                                coursesBySubject: Object.entries(adminData).map(([subj, data]) => ({
-                                    subject: subj,
-                                    courseCount: (data.courses || []).length,
-                                    courseNames: (data.courses || []).map(c => c.title)
-                                }))
-                            });
                             
                             // Merge admin's public courses/questions into user's eceDB
                             for (const subject in adminData) {
@@ -3909,40 +3876,25 @@ document.addEventListener('DOMContentLoaded', async () => {
                                 }
                                 
                                 for (const adminCourse of adminData[subject].courses || []) {
-                                    console.log(`🔄 Processing admin course "${adminCourse.title}" in ${subject}, total questions:`, (adminCourse.questions || []).length);
-                                    
                                     // Filter for only public questions
-                                    const publicQuestions = (adminCourse.questions || []).filter(q => {
-                                        const isPublic = q.visibility === 'public' || !q.visibility;
-                                        if (!isPublic) {
-                                            console.log(`   ❌ Filtered out question "${q.question?.substring(0, 50)}" - visibility: ${q.visibility}`);
-                                        }
-                                        return isPublic;
-                                    });
-                                    
-                                    console.log(`   📊 Public questions in "${adminCourse.title}":`, publicQuestions.length);
+                                    const publicQuestions = (adminCourse.questions || []).filter(q => 
+                                        q.visibility === 'public' || !q.visibility
+                                    );
                                     
                                     if (publicQuestions.length > 0) {
                                         // Check if course already exists in user's data
                                         const existingCourse = eceDB[subject].courses.find(c => c.id === adminCourse.id);
                                         if (!existingCourse) {
-                                            console.log(`   ✅ Adding admin course "${adminCourse.title}" with ${publicQuestions.length} public questions`);
                                             // Add admin's course with only public questions
                                             eceDB[subject].courses.push({
                                                 ...adminCourse,
                                                 questions: publicQuestions,
                                                 isAdmin: true
                                             });
-                                        } else {
-                                            console.log(`   ⏭️ Course "${adminCourse.title}" already exists in user's data, skipping`);
                                         }
-                                    } else {
-                                        console.log(`   ⚠️ No public questions in "${adminCourse.title}", not adding`);
                                     }
                                 }
                             }
-                        } else {
-                            console.log(`   ⚠️ No examData found in Firebase for admin ${adminId} (${adminEmail})`);
                         }
                     }
                     console.log('✅ Admin public courses merged into eceDB');
