@@ -3261,7 +3261,7 @@ function renderAdminDashboard() {
     document.querySelectorAll('.admin-btn-manage-question').forEach(btn => {
         btn.addEventListener('click', () => {
             const questionId = btn.dataset.questionId;
-            showAdminQuestionModal(questionId);
+            showAdminVisibilityModal(questionId);
         });
     });
     
@@ -3276,11 +3276,10 @@ function renderAdminDashboard() {
     });
 }
 
-function showAdminQuestionModal(questionId) {
+function showAdminVisibilityModal(questionId) {
     // Find the question
     let question = null;
     let subjectName = '';
-    let courseName = '';
     
     for (const subject in eceDB) {
         for (const course of eceDB[subject].courses || []) {
@@ -3288,7 +3287,6 @@ function showAdminQuestionModal(questionId) {
                 if (q.id === questionId) {
                     question = q;
                     subjectName = subject;
-                    courseName = course.name;
                     break;
                 }
             }
@@ -3297,22 +3295,213 @@ function showAdminQuestionModal(questionId) {
         if (question) break;
     }
     
-    if (!question) return;
-    
-    console.log(`📋 Opening question modal for:`, question);
-    
-    const visibility = question.visibility || 'public';
-    const assignedTo = question.assignedTo || [];
-    
-    // Show a simple prompt
-    const newVisibility = prompt(
-        `Set visibility for: "${question.question.substring(0, 50)}..."\n\nEnter 'public' or 'private':`,
-        visibility
-    );
-    
-    if (newVisibility && (newVisibility === 'public' || newVisibility === 'private')) {
-        updateQuestionVisibility(questionId, newVisibility);
+    if (!question) {
+        showNotification('Question not found', 'error');
+        return;
     }
+    
+    // Show the modal
+    const modal = document.getElementById('admin-edit-visibility-modal');
+    const preview = document.getElementById('admin-visibility-question-preview');
+    preview.textContent = `"${question.question.substring(0, 80)}..."`;
+    
+    // Set current visibility
+    const visibility = question.visibility || 'public';
+    document.querySelector(`input[name="visibility"][value="${visibility}"]`).checked = true;
+    
+    modal.classList.remove('hidden');
+    
+    // Save handler
+    const saveFn = () => {
+        const newVisibility = document.querySelector('input[name="visibility"]:checked').value;
+        updateQuestionVisibility(questionId, newVisibility);
+        modal.classList.add('hidden');
+    };
+    
+    // Cancel handler
+    const cancelFn = () => {
+        modal.classList.add('hidden');
+    };
+    
+    document.getElementById('admin-visibility-save-btn').onclick = saveFn;
+    document.getElementById('admin-visibility-cancel-btn').onclick = cancelFn;
+}
+
+// Open Edit Question Modal
+function showEditQuestionModal() {
+    const modal = document.getElementById('admin-edit-question-modal');
+    modal.classList.remove('hidden');
+    
+    // Populate all questions in the search list
+    const questionList = document.getElementById('admin-question-list');
+    questionList.innerHTML = '';
+    
+    const allQuestions = [];
+    for (const subject in eceDB) {
+        for (const course of eceDB[subject].courses || []) {
+            for (const q of course.questions || []) {
+                allQuestions.push({ ...q, subject, course: course.name });
+            }
+        }
+    }
+    
+    // Search functionality
+    const searchInput = document.getElementById('admin-question-search');
+    const detailsDiv = document.getElementById('admin-question-details');
+    let selectedQuestion = null;
+    
+    const updateList = () => {
+        questionList.innerHTML = '';
+        const searchTerm = searchInput.value.toLowerCase();
+        
+        allQuestions.forEach(q => {
+            if (q.question.toLowerCase().includes(searchTerm)) {
+                const li = document.createElement('li');
+                li.style.cssText = 'padding:0.75rem; border-bottom: 1px solid var(--border); cursor:pointer; transition: background 0.2s;';
+                li.textContent = q.question.substring(0, 60) + '...';
+                li.onmouseover = () => li.style.background = 'var(--border-hover)';
+                li.onmouseout = () => li.style.background = 'transparent';
+                li.onclick = () => selectQuestion(q);
+                questionList.appendChild(li);
+            }
+        });
+    };
+    
+    const selectQuestion = (q) => {
+        selectedQuestion = q;
+        document.getElementById('admin-edit-question-text').value = q.question;
+        document.getElementById('admin-edit-optionA').value = q.optionA || '';
+        document.getElementById('admin-edit-optionB').value = q.optionB || '';
+        document.getElementById('admin-edit-optionC').value = q.optionC || '';
+        document.getElementById('admin-edit-optionD').value = q.optionD || '';
+        document.getElementById('admin-edit-correct').value = q.correct || 'A';
+        detailsDiv.style.display = 'block';
+        questionList.innerHTML = '';
+    };
+    
+    searchInput.oninput = updateList;
+    updateList();
+    
+    // Save handler
+    document.getElementById('admin-edit-question-save-btn').onclick = () => {
+        if (!selectedQuestion) {
+            showNotification('Please select a question first', 'error');
+            return;
+        }
+        
+        selectedQuestion.question = document.getElementById('admin-edit-question-text').value;
+        selectedQuestion.optionA = document.getElementById('admin-edit-optionA').value;
+        selectedQuestion.optionB = document.getElementById('admin-edit-optionB').value;
+        selectedQuestion.optionC = document.getElementById('admin-edit-optionC').value;
+        selectedQuestion.optionD = document.getElementById('admin-edit-optionD').value;
+        selectedQuestion.correct = document.getElementById('admin-edit-correct').value;
+        
+        saveExamData(eceDB);
+        saveUserDataToFirestore(currentUser.id, eceDB);
+        showNotification('Question updated successfully', 'success');
+        modal.classList.add('hidden');
+        renderAdminDashboard();
+    };
+    
+    document.getElementById('admin-edit-question-cancel-btn').onclick = () => {
+        modal.classList.add('hidden');
+    };
+}
+
+// Open Manage Access Modal
+function showManageAccessModal() {
+    const modal = document.getElementById('admin-manage-access-modal');
+    modal.classList.remove('hidden');
+    
+    const selectedQuestions = new Set();
+    const selectedUsers = new Set();
+    
+    // Populate questions
+    const questionsList = document.getElementById('admin-access-questions-list');
+    const allQuestions = [];
+    
+    for (const subject in eceDB) {
+        for (const course of eceDB[subject].courses || []) {
+            for (const q of course.questions || []) {
+                allQuestions.push({ ...q, subject, course: course.name });
+            }
+        }
+    }
+    
+    const subjectFilter = document.getElementById('admin-subject-filter');
+    const updateQuestions = () => {
+        questionsList.innerHTML = '';
+        const filter = subjectFilter.value;
+        
+        allQuestions.forEach(q => {
+            if (!filter || q.subject === filter) {
+                const label = document.createElement('label');
+                label.style.cssText = 'display:flex; align-items:center; gap:0.5rem; cursor:pointer; padding:0.5rem;';
+                const checkbox = document.createElement('input');
+                checkbox.type = 'checkbox';
+                checkbox.style.cursor = 'pointer';
+                checkbox.onchange = () => {
+                    if (checkbox.checked) {
+                        selectedQuestions.add(q.id);
+                    } else {
+                        selectedQuestions.delete(q.id);
+                    }
+                    document.getElementById('admin-access-selected-count').textContent = selectedQuestions.size;
+                };
+                label.appendChild(checkbox);
+                label.appendChild(document.createTextNode(q.question.substring(0, 50) + '...'));
+                questionsList.appendChild(label);
+            }
+        });
+    };
+    
+    subjectFilter.onchange = updateQuestions;
+    updateQuestions();
+    
+    // Populate users (load from Firebase or create dummy list)
+    const usersList = document.getElementById('admin-access-users-list');
+    // For now, show a simple way to enter user emails
+    usersList.innerHTML = '<input type="text" id="admin-user-emails" placeholder="Enter email addresses (one per line)" style="width:100%; padding:0.75rem; border:1px solid var(--border); border-radius:var(--radius); background:var(--bg-color); color:var(--text-main); min-height:150px; font-family:monospace;">';
+    
+    // Save handler
+    document.getElementById('admin-manage-access-save-btn').onclick = () => {
+        if (selectedQuestions.size === 0) {
+            showNotification('Please select at least one question', 'error');
+            return;
+        }
+        
+        const emailsText = document.getElementById('admin-user-emails').value;
+        const userEmails = emailsText.split('\n').map(e => e.trim()).filter(e => e);
+        
+        if (userEmails.length === 0) {
+            showNotification('Please enter at least one user email', 'error');
+            return;
+        }
+        
+        // Update all selected questions with the assigned users
+        selectedQuestions.forEach(questionId => {
+            for (const subject in eceDB) {
+                for (const course of eceDB[subject].courses || []) {
+                    for (const q of course.questions || []) {
+                        if (q.id === questionId) {
+                            q.visibility = 'private';
+                            q.assignedTo = userEmails;
+                        }
+                    }
+                }
+            }
+        });
+        
+        saveExamData(eceDB);
+        saveUserDataToFirestore(currentUser.id, eceDB);
+        showNotification(`${selectedQuestions.size} question(s) assigned to ${userEmails.length} user(s)`, 'success');
+        modal.classList.add('hidden');
+        renderAdminDashboard();
+    };
+    
+    document.getElementById('admin-manage-access-cancel-btn').onclick = () => {
+        modal.classList.add('hidden');
+    };
 }
 
 function deleteQuestion(questionId) {
@@ -3377,11 +3566,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         
         document.getElementById('admin-btn-edit-question').addEventListener('click', () => {
-            showNotification('Click "Manage" on any question in the table below', 'info');
+            showEditQuestionModal();
         });
         
         document.getElementById('admin-btn-manage-access').addEventListener('click', () => {
-            showNotification('Use the "Manage" button on questions to control visibility', 'info');
+            showManageAccessModal();
         });
         
         // Attach filter listeners

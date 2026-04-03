@@ -728,6 +728,130 @@
 
     </main>
 
+    <!-- Admin Modals -->
+    <!-- Edit Question Visibility Modal -->
+    <div id="admin-edit-visibility-modal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 500px;">
+            <h3 style="margin-bottom: 1.5rem; color: var(--text-main);">Edit Question Visibility</h3>
+            <div style="margin-bottom: 1.5rem;">
+                <p class="text-muted" id="admin-visibility-question-preview" style="margin-bottom: 1rem; font-style: italic;"></p>
+                <div style="display: flex; gap: 1rem; margin-bottom: 1rem;">
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                        <input type="radio" name="visibility" value="public" style="cursor: pointer;"> 🌐 Public (All users)
+                    </label>
+                    <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                        <input type="radio" name="visibility" value="private" style="cursor: pointer;"> 🔒 Private (Assigned users only)
+                    </label>
+                </div>
+            </div>
+            <div style="display: flex; gap: 1rem;">
+                <button id="admin-visibility-save-btn" class="btn btn-primary">Save</button>
+                <button id="admin-visibility-cancel-btn" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Question Modal -->
+    <div id="admin-edit-question-modal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 600px; max-height: 80vh; overflow-y: auto;">
+            <h3 style="margin-bottom: 1.5rem; color: var(--text-main);">Edit Question</h3>
+            
+            <!-- Search/Select Question -->
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Find Question</label>
+                <input type="text" id="admin-question-search" placeholder="Search by question text..." style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                <ul id="admin-question-list" style="margin-top: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); max-height: 200px; overflow-y: auto; list-style: none; padding: 0;"></ul>
+            </div>
+
+            <!-- Question Details (hidden until selected) -->
+            <div id="admin-question-details" style="display: none; border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; margin-bottom: 1.5rem;">
+                <h4 style="color: var(--text-main); margin-bottom: 1rem;">Question Details</h4>
+                <div style="margin-bottom: 1rem;">
+                    <label style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Question</label>
+                    <textarea id="admin-edit-question-text" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); min-height: 80px;"></textarea>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Option A</label>
+                        <input type="text" id="admin-edit-optionA" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Option B</label>
+                        <input type="text" id="admin-edit-optionB" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                    <div>
+                        <label style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Option C</label>
+                        <input type="text" id="admin-edit-optionC" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                    </div>
+                    <div>
+                        <label style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Option D</label>
+                        <input type="text" id="admin-edit-optionD" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                    </div>
+                </div>
+
+                <div>
+                    <label style="display: block; font-weight: 500; margin-bottom: 0.5rem; color: var(--text-main);">Correct Answer</label>
+                    <select id="admin-edit-correct" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main);">
+                        <option value="A">A</option>
+                        <option value="B">B</option>
+                        <option value="C">C</option>
+                        <option value="D">D</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button id="admin-edit-question-save-btn" class="btn btn-primary">Save Changes</button>
+                <button id="admin-edit-question-cancel-btn" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manage Access Modal -->
+    <div id="admin-manage-access-modal" class="modal-overlay hidden">
+        <div class="modal-content" style="max-width: 700px; max-height: 80vh; overflow-y: auto;">
+            <h3 style="margin-bottom: 1.5rem; color: var(--text-main);">Bulk Assign Questions to Users</h3>
+            
+            <!-- Step 1: Select Questions -->
+            <div style="margin-bottom: 2rem;">
+                <h4 style="color: var(--text-main); margin-bottom: 1rem;">Step 1: Select Questions</h4>
+                <select id="admin-subject-filter" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); margin-bottom: 1rem;">
+                    <option value="">All Subjects</option>
+                    <option value="Communications">Communications</option>
+                    <option value="Electronics">Electronics</option>
+                    <option value="Power Systems">Power Systems</option>
+                    <option value="Control Systems">Control Systems</option>
+                    <option value="Digital Systems">Digital Systems</option>
+                    <option value="Signal Processing">Signal Processing</option>
+                    <option value="Electromagnetics">Electromagnetics</option>
+                </select>
+
+                <div style="border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; max-height: 250px; overflow-y: auto;">
+                    <div id="admin-access-questions-list" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+                </div>
+                <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.9rem;"><span id="admin-access-selected-count">0</span> questions selected</p>
+            </div>
+
+            <!-- Step 2: Select Users -->
+            <div style="margin-bottom: 2rem;">
+                <h4 style="color: var(--text-main); margin-bottom: 1rem;">Step 2: Select Users to Assign</h4>
+                <div style="border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; max-height: 250px; overflow-y: auto;">
+                    <div id="admin-access-users-list" style="display: flex; flex-direction: column; gap: 0.5rem;"></div>
+                </div>
+                <p class="text-muted" style="margin-top: 0.5rem; font-size: 0.9rem;"><span id="admin-access-selected-users">0</span> users selected</p>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button id="admin-manage-access-save-btn" class="btn btn-primary">Assign Questions</button>
+                <button id="admin-manage-access-cancel-btn" class="btn btn-secondary">Cancel</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Admin Panel -->
     <main id="admin" class="page-section">
         <div class="admin-container" style="max-width: 1200px; margin: 0 auto; padding: 2rem 1rem;">
