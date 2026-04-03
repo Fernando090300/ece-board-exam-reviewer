@@ -1668,7 +1668,7 @@ function renderAdminLessonCard(lesson, subject) {
     actionDiv.appendChild(editBtn);
     
     const publishBtn = document.createElement('button');
-    publishBtn.innerHTML = lesson.isPublished ? '🔓 Published' : '🔒 Private';
+    publishBtn.innerHTML = lesson.isPublished ? '✓' : '○';
     publishBtn.style.cssText = `
         flex: 1;
         padding: 0.6rem 1rem;
@@ -1681,6 +1681,7 @@ function renderAdminLessonCard(lesson, subject) {
         font-size: 0.9rem;
         transition: all 0.2s;
     `;
+    publishBtn.title = lesson.isPublished ? 'Published - Click to hide from students' : 'Private - Click to publish';
     publishBtn.onclick = (e) => {
         e.stopPropagation();
         toggleLessonPublish(lesson, subject, publishBtn);
@@ -1735,25 +1736,36 @@ function deleteAdminLesson(lesson, subject) {
 
 function toggleLessonPublish(lesson, subject, buttonElement) {
     // Toggle the published status
-    lesson.isPublished = !lesson.isPublished;
+    const newPublishedState = !lesson.isPublished;
     
-    // Update in Firebase
-    db.collection('examData').doc(currentUser.id).update({
-        [`${subject}.lessons`]: firebase.firestore.FieldValue.arrayRemove({...lesson, isPublished: !lesson.isPublished})
-    }).then(() => {
-        // Add the updated lesson
-        return db.collection('examData').doc(currentUser.id).update({
-            [`${subject}.lessons`]: firebase.firestore.FieldValue.arrayUnion(lesson)
-        });
-    }).then(() => {
-        const status = lesson.isPublished ? 'Published' : 'Private';
-        showNotification(`Lesson "${lesson.title}" is now ${status}`, 'success', 2000);
-        renderAdminLessons(subject);
+    // Update in Firebase - fetch, modify, and resave the entire lessons array
+    db.collection('examData').doc(currentUser.id).get().then(doc => {
+        if (doc.exists) {
+            const adminData = doc.data();
+            if (adminData[subject] && adminData[subject].lessons) {
+                // Find the lesson by ID and update it
+                const lessonIndex = adminData[subject].lessons.findIndex(l => l.id === lesson.id);
+                if (lessonIndex !== -1) {
+                    adminData[subject].lessons[lessonIndex].isPublished = newPublishedState;
+                    
+                    // Save the entire lessons array back
+                    db.collection('examData').doc(currentUser.id).update({
+                        [`${subject}.lessons`]: adminData[subject].lessons
+                    }).then(() => {
+                        lesson.isPublished = newPublishedState;
+                        const status = newPublishedState ? 'Published - visible to students' : 'Private - hidden from students';
+                        showNotification(`Lesson "${lesson.title}" is now ${status}`, 'success', 2000);
+                        renderAdminLessons(subject);
+                    }).catch(error => {
+                        showNotification('Failed to update lesson visibility', 'error', 2000);
+                        console.error('Publish toggle error:', error);
+                    });
+                }
+            }
+        }
     }).catch(error => {
-        showNotification('Failed to update lesson visibility', 'error', 2000);
-        console.error('Publish toggle error:', error);
-        // Revert the change if it fails
-        lesson.isPublished = !lesson.isPublished;
+        console.error('Error fetching lesson:', error);
+        showNotification('Failed to update lesson', 'error', 2000);
     });
 }
 
@@ -1763,14 +1775,16 @@ function adminToggleLessonPublish(lessonId, subject) {
         if (doc.exists) {
             const adminData = doc.data();
             if (adminData[subject] && adminData[subject].lessons) {
-                const lesson = adminData[subject].lessons.find(l => l.id === lessonId);
-                if (lesson) {
-                    lesson.isPublished = !lesson.isPublished;
+                const lessonIndex = adminData[subject].lessons.findIndex(l => l.id === lessonId);
+                if (lessonIndex !== -1) {
+                    const lesson = adminData[subject].lessons[lessonIndex];
+                    const newPublishedState = !lesson.isPublished;
+                    lesson.isPublished = newPublishedState;
                     
                     db.collection('examData').doc(currentUser.id).update({
                         [`${subject}.lessons`]: adminData[subject].lessons
                     }).then(() => {
-                        const status = lesson.isPublished ? 'Published' : 'Private';
+                        const status = newPublishedState ? 'Published - visible to students' : 'Private - hidden from students';
                         showNotification(`Lesson "${lesson.title}" is now ${status}`, 'success', 2000);
                         renderAdminDashboard();
                     }).catch(error => {
