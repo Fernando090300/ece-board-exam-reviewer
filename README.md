@@ -3,6 +3,8 @@
 ## Project Title and Description
 A high-quality, production-level web application designed to help Electronics Engineering (ECE) students prepare for their board exams. The platform features simulated mock exams, adaptive progress tracking, and a premium modern UI reminiscent of top-tier SaaS educational platforms.
 
+<!-- Force redeploy v2 -->
+
 ## Purpose
 The primary purpose of this project is to simulate real-world ECE board exam conditions, allowing students to test their knowledge across core subjects (Mathematics, Electronics Engineering, GEAS, and EST) efficiently while mapping their progress over time.
 
