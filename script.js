@@ -2225,29 +2225,12 @@ function deleteLesson(lesson) {
 function createQuizForLesson(lesson, subject) {
     console.log('📝 Creating quiz for lesson:', lesson.title);
     
-    // Refresh data
-    refreshEceDB();
-    
-    // Get all courses with questions for this subject
-    const courses = eceDB[subject]?.courses || [];
-    const coursesWithQuestions = courses.filter(c => (c.questions || []).length > 0);
-    
-    if (coursesWithQuestions.length === 0) {
-        showNotification('No courses with questions available for this subject', 'warning', 2000);
-        return;
-    }
-    
-    // Store current lesson info globally for quiz creation
-    window.currentLessonForQuiz = lesson;
-    window.currentQuizSubject = subject;
-    
-    // Get modal element (create if doesn't exist)
-    let quizModal = document.getElementById('quiz-select-modal');
-    if (!quizModal) {
-        quizModal = document.createElement('div');
-        quizModal.id = 'quiz-select-modal';
-        quizModal.className = 'modal hidden';
-        quizModal.style.cssText = `
+    // Create quiz import modal if doesn't exist
+    let quizImportModal = document.getElementById('lesson-quiz-import-modal');
+    if (!quizImportModal) {
+        quizImportModal = document.createElement('div');
+        quizImportModal.id = 'lesson-quiz-import-modal';
+        quizImportModal.style.cssText = `
             display: none;
             position: fixed;
             top: 0;
@@ -2258,77 +2241,99 @@ function createQuizForLesson(lesson, subject) {
             z-index: 1000;
             align-items: center;
             justify-content: center;
+            overflow-y: auto;
         `;
-        quizModal.innerHTML = `
-            <div style="background: var(--card-bg); border-radius: var(--radius-lg); padding: 2rem; max-width: 700px; max-height: 80vh; overflow-y: auto; border: 2px solid var(--border);">
-                <h2 style="color: var(--text-main); margin-top: 0;">Select Questions for Quiz</h2>
-                <div id="quiz-courses-list" style="margin: 1.5rem 0;"></div>
+        quizImportModal.innerHTML = `
+            <div style="background: var(--card-bg); border-radius: var(--radius-lg); padding: 2rem; max-width: 900px; max-height: 90vh; overflow-y: auto; border: 2px solid var(--border);">
+                <h2 style="color: var(--text-main); margin-top: 0;">Create Quiz for "${lesson.title}"</h2>
+                <p style="color: var(--text-muted);">Paste questions in bulk format:</p>
+                <div style="background: var(--bg-color); padding: 1.5rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1px solid var(--border); font-size: 0.85rem; color: var(--text-muted);">
+                    <p>Q: What is 2+2?<br>A) 3<br>B) 4 *<br>C) 5<br>D) 6</p>
+                    <p>Q: What is the capital of France?<br>A) London<br>B) Paris *<br>C) Berlin<br>D) Madrid</p>
+                </div>
+                <textarea id="quiz-import-text" placeholder="Paste your questions here..." style="width: 100%; height: 300px; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-family: monospace; font-size: 0.9rem; resize: vertical;"></textarea>
+                <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 1rem;">Use the format above. Mark correct answer with * (e.g., B)*). Add [EASY], [MEDIUM], or [HARD] at the end of question line.</p>
                 <div style="display: flex; gap: 1rem; margin-top: 2rem;">
-                    <button id="quiz-save-btn" style="flex: 1; padding: 0.75rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 700;">Save Quiz</button>
-                    <button id="quiz-cancel-btn" style="flex: 1; padding: 0.75rem; background: #666; color: white; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 700;">Cancel</button>
+                    <button id="quiz-import-save-btn" style="flex: 1; padding: 0.75rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 700; font-size: 1rem;">Create Quiz</button>
+                    <button id="quiz-import-cancel-btn" style="flex: 1; padding: 0.75rem; background: #666; color: white; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 700; font-size: 1rem;">Cancel</button>
                 </div>
             </div>
         `;
-        document.body.appendChild(quizModal);
+        document.body.appendChild(quizImportModal);
     }
     
-    // Populate courses with questions
-    const coursesList = document.getElementById('quiz-courses-list');
-    coursesList.innerHTML = '';
-    
-    coursesWithQuestions.forEach(course => {
-        const courseDiv = document.createElement('div');
-        courseDiv.style.cssText = 'margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border);';
-        
-        const courseTitle = document.createElement('h3');
-        courseTitle.textContent = course.title;
-        courseTitle.style.cssText = 'color: var(--text-main); font-size: 1.1rem; margin-bottom: 1rem;';
-        courseDiv.appendChild(courseTitle);
-        
-        const questionsContainer = document.createElement('div');
-        questionsContainer.style.cssText = 'display: flex; flex-direction: column; gap: 0.5rem;';
-        
-        course.questions.forEach((q, idx) => {
-            const label = document.createElement('label');
-            label.style.cssText = 'display: flex; align-items: center; gap: 0.75rem; cursor: pointer; color: var(--text-main);';
-            
-            const checkbox = document.createElement('input');
-            checkbox.type = 'checkbox';
-            checkbox.value = `${course.id}|${q.id}`;
-            checkbox.className = 'quiz-question-checkbox';
-            // Check if this question is already in the quiz
-            if (lesson.quiz && lesson.quiz.some(qid => qid === q.id)) {
-                checkbox.checked = true;
-            }
-            
-            const questionText = document.createElement('span');
-            questionText.textContent = q.question.substring(0, 60) + (q.question.length > 60 ? '...' : '');
-            questionText.style.cssText = 'font-size: 0.95rem;';
-            
-            label.appendChild(checkbox);
-            label.appendChild(questionText);
-            questionsContainer.appendChild(label);
-        });
-        
-        courseDiv.appendChild(questionsContainer);
-        coursesList.appendChild(courseDiv);
-    });
-    
     // Show modal
-    quizModal.classList.remove('hidden');
-    quizModal.style.display = 'flex';
+    quizImportModal.style.display = 'flex';
+    const textArea = document.getElementById('quiz-import-text');
+    textArea.value = '';
+    textArea.focus();
     
-    // Save handler
-    document.getElementById('quiz-save-btn').onclick = () => {
-        const selectedCheckboxes = document.querySelectorAll('.quiz-question-checkbox:checked');
-        const selectedQuestionIds = Array.from(selectedCheckboxes).map(cb => cb.value.split('|')[1]);
+    // Parse and save handler
+    document.getElementById('quiz-import-save-btn').onclick = () => {
+        const rawText = textArea.value;
+        if (!rawText.trim()) {
+            showNotification('Please paste some questions', 'warning', 2000);
+            return;
+        }
         
-        console.log('📋 Selected', selectedQuestionIds.length, 'questions for quiz');
+        // Parse questions using same logic as bulk import
+        const blocks = rawText.split(/Q:\s*/i).filter(b => b.trim().length > 0);
+        let parsedQuestions = [];
+
+        for (let block of blocks) {
+            const lines = block.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            if(lines.length < 4) continue;
+
+            let questionLine = lines[0];
+            let difficulty = 'MEDIUM';
+            const difficultyMatch = questionLine.match(/\[([A-Z]+)\]\s*$/);
+            if (difficultyMatch) {
+                const tag = difficultyMatch[1].toUpperCase();
+                if (['EASY', 'MEDIUM', 'HARD'].includes(tag)) {
+                    difficulty = tag;
+                    questionLine = questionLine.replace(/\s*\[[A-Z]+\]\s*$/, '');
+                }
+            }
+
+            const question = questionLine;
+            let options = [];
+            let correctIdx = -1;
+
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i];
+                const match = line.match(/^([A-D])\)\s*(.+?)\s*(\*)?$/);
+                if (match) {
+                    const letter = match[1];
+                    const optionText = match[2];
+                    const isCorrect = match[3] === '*';
+                    
+                    options.push(optionText);
+                    if (isCorrect) {
+                        correctIdx = options.length - 1;
+                    }
+                }
+            }
+
+            if (options.length >= 2 && correctIdx >= 0) {
+                parsedQuestions.push({
+                    id: 'q_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    question: question,
+                    options: options,
+                    correct: correctIdx,
+                    difficulty: difficulty
+                });
+            }
+        }
+
+        if (parsedQuestions.length === 0) {
+            showNotification('No valid questions found. Check format.', 'error', 2000);
+            return;
+        }
+
+        // Save questions to lesson quiz
+        lesson.quiz = parsedQuestions;
         
-        // Update lesson quiz
-        lesson.quiz = selectedQuestionIds;
-        
-        // Save to Firebase if admin account
+        // Save to Firebase if admin
         if (isAdmin && currentUser && db) {
             db.collection('examData').doc(currentUser.id).get().then(doc => {
                 if (doc.exists) {
@@ -2336,12 +2341,12 @@ function createQuizForLesson(lesson, subject) {
                     if (adminData[subject] && adminData[subject].lessons) {
                         const lessonIdx = adminData[subject].lessons.findIndex(l => l.id === lesson.id);
                         if (lessonIdx !== -1) {
-                            adminData[subject].lessons[lessonIdx].quiz = selectedQuestionIds;
+                            adminData[subject].lessons[lessonIdx].quiz = parsedQuestions;
                             db.collection('examData').doc(currentUser.id).update({
                                 [`${subject}.lessons`]: adminData[subject].lessons
                             }).then(() => {
-                                showNotification(`Quiz updated with ${selectedQuestionIds.length} questions`, 'success', 2000);
-                                quizModal.classList.add('hidden');
+                                showNotification(`Quiz created with ${parsedQuestions.length} questions`, 'success', 2000);
+                                quizImportModal.style.display = 'none';
                                 renderAdminLessons(subject);
                             });
                         }
@@ -2352,44 +2357,25 @@ function createQuizForLesson(lesson, subject) {
     };
     
     // Cancel handler
-    document.getElementById('quiz-cancel-btn').onclick = () => {
-        quizModal.classList.add('hidden');
+    document.getElementById('quiz-import-cancel-btn').onclick = () => {
+        quizImportModal.style.display = 'none';
     };
 }
 
 function takeQuizForLesson(lesson, subject) {
     console.log('📝 Taking quiz for lesson:', lesson.title);
     
-    // Refresh data
-    refreshEceDB();
-    
-    // Get the questions for this quiz
-    const courses = eceDB[subject]?.courses || [];
-    const quizQuestions = [];
-    
     if (!lesson.quiz || lesson.quiz.length === 0) {
         showNotification('This lesson has no quiz yet', 'info', 2000);
         return;
     }
     
-    // Find the questions in courses
-    courses.forEach(course => {
-        course.questions?.forEach(q => {
-            if (lesson.quiz.includes(q.id)) {
-                quizQuestions.push(q);
-            }
-        });
-    });
-    
-    console.log('🧪 Found', quizQuestions.length, 'questions for quiz');
-    
-    if (quizQuestions.length === 0) {
-        showNotification('Could not load quiz questions', 'error', 2000);
-        return;
-    }
+    // Questions are already full objects in lesson.quiz (not IDs)
+    const questions = lesson.quiz;
+    console.log('🧪 Found', questions.length, 'questions for quiz');
     
     // Show quiz in a modal/view
-    showLessonQuizModal(lesson, quizQuestions);
+    showLessonQuizModal(lesson, questions);
 }
 
 function showLessonQuizModal(lesson, questions) {
