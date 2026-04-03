@@ -1729,6 +1729,27 @@ function renderAdminLessonCard(lesson, subject) {
             viewAdminQuiz(lesson);
         };
         actionDiv.appendChild(viewQuizBtn);
+        
+        // Edit Quiz button
+        const editQuizBtn = document.createElement('button');
+        editQuizBtn.innerHTML = '✎ Edit Quiz';
+        editQuizBtn.style.cssText = `
+            flex: 1;
+            padding: 0.6rem 1rem;
+            background: #6f42c1;
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        `;
+        editQuizBtn.onclick = (e) => {
+            e.stopPropagation();
+            editAdminQuiz(lesson, subject);
+        };
+        actionDiv.appendChild(editQuizBtn);
     }
     
     const deleteBtn = document.createElement('button');
@@ -2580,6 +2601,164 @@ function viewAdminQuiz(lesson) {
     // Close handler
     document.getElementById('admin-quiz-close-btn').onclick = () => {
         adminQuizModal.style.display = 'none';
+    };
+}
+
+function editAdminQuiz(lesson, subject) {
+    console.log('✎ Editing quiz for lesson:', lesson.title);
+    
+    if (!lesson.quiz || lesson.quiz.length === 0) {
+        showNotification('This lesson has no quiz to edit', 'warning', 2000);
+        return;
+    }
+    
+    // Convert existing quiz to text format
+    let quizText = '';
+    lesson.quiz.forEach(q => {
+        quizText += `Q: ${q.question}`;
+        if (q.difficulty) {
+            quizText += ` [${q.difficulty}]`;
+        }
+        quizText += '\n';
+        
+        q.options?.forEach((opt, optIdx) => {
+            const isCorrect = optIdx === q.correct ? ' *' : '';
+            quizText += `${String.fromCharCode(65 + optIdx)}) ${opt}${isCorrect}\n`;
+        });
+        quizText += '\n';
+    });
+    
+    // Create edit modal
+    let editQuizModal = document.getElementById('edit-quiz-modal');
+    if (!editQuizModal) {
+        editQuizModal = document.createElement('div');
+        editQuizModal.id = 'edit-quiz-modal';
+        editQuizModal.style.cssText = `
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+        `;
+        document.body.appendChild(editQuizModal);
+    }
+    
+    editQuizModal.innerHTML = `
+        <div style="background: var(--card-bg); border-radius: var(--radius-lg); padding: 2rem; max-width: 900px; max-height: 90vh; overflow-y: auto; border: 2px solid var(--border);">
+            <h2 style="color: var(--text-main); margin-top: 0;">Edit Quiz: ${lesson.title}</h2>
+            <p style="color: var(--text-muted);">Edit existing questions or add new ones (supports LaTeX):</p>
+            <div style="background: var(--bg-color); padding: 1.5rem; border-radius: var(--radius); margin-bottom: 1.5rem; border: 1px solid var(--border); font-size: 0.85rem; color: var(--text-muted);">
+                <p><strong>Format examples:</strong><br>Q: What is 2+2?<br>A) 3<br>B) 4 *<br>C) 5<br>D) 6<br><br>Or with LaTeX: Q: Find $\int x \, dx$ [HARD]<br>A) $\frac{x^2}{2} + C$ *<br>B) $x^2 + C$</p>
+            </div>
+            <textarea id="edit-quiz-text" placeholder="Edit questions here..." style="width: 100%; height: 350px; padding: 1rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-color); color: var(--text-main); font-family: monospace; font-size: 0.9rem; resize: vertical;"></textarea>
+            <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                <button id="edit-quiz-save-btn" style="flex: 1; padding: 0.75rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 700; font-size: 1rem;">Save Changes</button>
+                <button id="edit-quiz-cancel-btn" style="flex: 1; padding: 0.75rem; background: #666; color: white; border: none; border-radius: var(--radius); cursor: pointer; font-weight: 700; font-size: 1rem;">Cancel</button>
+            </div>
+        </div>
+    `;
+    
+    editQuizModal.style.display = 'flex';
+    const editTextArea = document.getElementById('edit-quiz-text');
+    editTextArea.value = quizText;
+    editTextArea.focus();
+    
+    // Save handler
+    document.getElementById('edit-quiz-save-btn').onclick = () => {
+        const rawText = editTextArea.value;
+        if (!rawText.trim()) {
+            showNotification('Please paste some questions', 'warning', 2000);
+            return;
+        }
+        
+        // Parse questions using same logic as creation
+        const blocks = rawText.split(/Q:\s*/i).filter(b => b.trim().length > 0);
+        let parsedQuestions = [];
+
+        for (let block of blocks) {
+            const lines = block.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+            if(lines.length < 4) continue;
+
+            let questionLine = lines[0];
+            let difficulty = 'MEDIUM';
+            const difficultyMatch = questionLine.match(/\[([A-Z]+)\]\s*$/);
+            if (difficultyMatch) {
+                const tag = difficultyMatch[1].toUpperCase();
+                if (['EASY', 'MEDIUM', 'HARD'].includes(tag)) {
+                    difficulty = tag;
+                    questionLine = questionLine.replace(/\s*\[[A-Z]+\]\s*$/, '');
+                }
+            }
+
+            const question = questionLine;
+            let options = [];
+            let correctIdx = -1;
+
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i];
+                const match = line.match(/^([A-D])\)\s*(.+?)\s*(\*)?$/);
+                if (match) {
+                    const letter = match[1];
+                    const optionText = match[2];
+                    const isCorrect = match[3] === '*';
+                    
+                    options.push(optionText);
+                    if (isCorrect) {
+                        correctIdx = options.length - 1;
+                    }
+                }
+            }
+
+            if (options.length >= 2 && correctIdx >= 0) {
+                parsedQuestions.push({
+                    id: 'q_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+                    question: question,
+                    options: options,
+                    correct: correctIdx,
+                    difficulty: difficulty
+                });
+            }
+        }
+
+        if (parsedQuestions.length === 0) {
+            showNotification('No valid questions found. Check format.', 'error', 2000);
+            return;
+        }
+
+        // Save to Firebase
+        lesson.quiz = parsedQuestions;
+        
+        if (isAdmin && currentUser && db) {
+            db.collection('examData').doc(currentUser.id).get().then(doc => {
+                if (doc.exists) {
+                    const adminData = doc.data();
+                    if (adminData[subject] && adminData[subject].lessons) {
+                        const lessonIdx = adminData[subject].lessons.findIndex(l => l.id === lesson.id);
+                        if (lessonIdx !== -1) {
+                            adminData[subject].lessons[lessonIdx].quiz = parsedQuestions;
+                            db.collection('examData').doc(currentUser.id).update({
+                                [`${subject}.lessons`]: adminData[subject].lessons
+                            }).then(() => {
+                                showNotification(`Quiz updated with ${parsedQuestions.length} questions`, 'success', 2000);
+                                editQuizModal.style.display = 'none';
+                                renderAdminLessons(subject);
+                            });
+                        }
+                    }
+                }
+            });
+        }
+    };
+    
+    // Cancel handler
+    document.getElementById('edit-quiz-cancel-btn').onclick = () => {
+        editQuizModal.style.display = 'none';
     };
 }
 
