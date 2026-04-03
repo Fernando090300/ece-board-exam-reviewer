@@ -1737,6 +1737,7 @@ function deleteAdminLesson(lesson, subject) {
 function toggleLessonPublish(lesson, subject, buttonElement) {
     // Toggle the published status
     const newPublishedState = !lesson.isPublished;
+    console.log('🔄 Toggling lesson publish:', lesson.title, 'from', lesson.isPublished, 'to', newPublishedState);
     
     // Update in Firebase - fetch, modify, and resave the entire lessons array
     db.collection('examData').doc(currentUser.id).get().then(doc => {
@@ -1746,13 +1747,15 @@ function toggleLessonPublish(lesson, subject, buttonElement) {
                 // Find the lesson by ID and update it
                 const lessonIndex = adminData[subject].lessons.findIndex(l => l.id === lesson.id);
                 if (lessonIndex !== -1) {
-                    adminData[subject].lessons[lessonIndex].isPublished = newPublishedState;
+                    // Explicitly set as boolean
+                    adminData[subject].lessons[lessonIndex].isPublished = Boolean(newPublishedState);
+                    console.log('💾 Saving isPublished as:', adminData[subject].lessons[lessonIndex].isPublished, 'type:', typeof adminData[subject].lessons[lessonIndex].isPublished);
                     
                     // Save the entire lessons array back
                     db.collection('examData').doc(currentUser.id).update({
                         [`${subject}.lessons`]: adminData[subject].lessons
                     }).then(() => {
-                        lesson.isPublished = newPublishedState;
+                        lesson.isPublished = Boolean(newPublishedState);
                         const status = newPublishedState ? 'Published - visible to students' : 'Private - hidden from students';
                         showNotification(`Lesson "${lesson.title}" is now ${status}`, 'success', 2000);
                         renderAdminLessons(subject);
@@ -1779,7 +1782,8 @@ function adminToggleLessonPublish(lessonId, subject) {
                 if (lessonIndex !== -1) {
                     const lesson = adminData[subject].lessons[lessonIndex];
                     const newPublishedState = !lesson.isPublished;
-                    lesson.isPublished = newPublishedState;
+                    // Explicitly set as boolean
+                    lesson.isPublished = Boolean(newPublishedState);
                     
                     db.collection('examData').doc(currentUser.id).update({
                         [`${subject}.lessons`]: adminData[subject].lessons
@@ -1871,8 +1875,9 @@ async function getAccessibleLessons(subject) {
                         console.log('📖 Found lessons array for subject:', subject, 'Count:', adminData[subject].lessons.length);
                         const adminLessons = adminData[subject].lessons.filter(lesson => {
                             const isAdminLesson = lesson.isAdmin === true;
-                            const isPublished = lesson.isPublished === true;
-                            console.log(`  - Lesson "${lesson.title}": isAdmin=${isAdminLesson}, isPublished=${isPublished}`);
+                            // Handle both boolean true and string "true"
+                            const isPublished = lesson.isPublished === true || lesson.isPublished === "true";
+                            console.log(`  - Lesson "${lesson.title}": isAdmin=${isAdminLesson}, isPublished=${isPublished} (raw: ${lesson.isPublished}, type: ${typeof lesson.isPublished})`);
                             return isAdminLesson && isPublished;
                         });
                         console.log('✅ Published admin lessons:', adminLessons.length);
@@ -2217,14 +2222,14 @@ if (saveLessonBtn) {
             // Edit existing lesson
             if (editingLessonSubject && isAdmin) {
                 // Admin editing admin lesson - save to Firebase
-                db.collection('examData').doc(currentUser.uid).get().then(doc => {
+                db.collection('examData').doc(currentUser.id).get().then(doc => {
                     if (doc.exists) {
                         const data = doc.data();
                         if (data[editingLessonSubject] && data[editingLessonSubject].lessons) {
                             const lessonIdx = data[editingLessonSubject].lessons.findIndex(l => l.id === editingLesson.id);
                             if (lessonIdx > -1) {
                                 data[editingLessonSubject].lessons[lessonIdx].title = name;
-                                db.collection('examData').doc(currentUser.uid).update({
+                                db.collection('examData').doc(currentUser.id).update({
                                     [`${editingLessonSubject}.lessons`]: data[editingLessonSubject].lessons
                                 }).then(() => {
                                     showNotification(`Lesson renamed to "${name}"`, 'success', 2000);
@@ -2257,7 +2262,7 @@ if (saveLessonBtn) {
                     pdfName: null,
                     pdfId: null,
                     isAdmin: true,
-                    isPublished: false,
+                    isPublished: Boolean(false),
                     createdAt: new Date().toISOString()
                 };
                 
@@ -2402,7 +2407,7 @@ if (googleDriveOkBtn) {
             // Check if it's an admin uploading to an admin lesson
             if (isAdmin && currentLessonSubject && currentLessonForUpload.isAdmin) {
                 // Save to Firebase
-                db.collection('examData').doc(currentUser.uid).get().then(doc => {
+                db.collection('examData').doc(currentUser.id).get().then(doc => {
                     if (doc.exists) {
                         const data = doc.data();
                         if (data[currentLessonSubject] && data[currentLessonSubject].lessons) {
@@ -2412,7 +2417,7 @@ if (googleDriveOkBtn) {
                                 data[currentLessonSubject].lessons[lessonIdx].pdfId = fileId;
                                 data[currentLessonSubject].lessons[lessonIdx].pdfName = 'PDF from Google Drive';
                                 
-                                db.collection('examData').doc(currentUser.uid).update({
+                                db.collection('examData').doc(currentUser.id).update({
                                     [`${currentLessonSubject}.lessons`]: data[currentLessonSubject].lessons
                                 }).then(() => {
                                     showNotification('PDF linked successfully', 'success', 2000);
