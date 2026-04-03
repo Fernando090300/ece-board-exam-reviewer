@@ -3189,9 +3189,12 @@ async function assignQuestionToUsers(questionId, userIds) {
 
 // Render admin dashboard
 function renderAdminDashboard() {
-    if (!isAdmin) return;
+    if (!isAdmin) {
+        console.log('❌ User is not admin, skipping admin dashboard render');
+        return;
+    }
     
-    console.log('📊 Rendering admin dashboard...');
+    console.log('📊 Rendering admin dashboard...', { isAdmin, eceDB });
     
     // Update statistics
     let totalQuestions = 0;
