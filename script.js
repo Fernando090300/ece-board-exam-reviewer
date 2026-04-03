@@ -1522,12 +1522,12 @@ function openLessonsStudio(subject) {
 
 function renderAdminLessons(subject) {
     console.log('🎨 Rendering admin lessons for:', subject);
-    console.log('🔑 Current user ID in render:', currentUser?.uid);
+    console.log('🔑 Current user ID in render:', currentUser?.id);
     adminLessonsList.innerHTML = '';
     
     // Get admin lessons from Firebase examData
     if (currentUser && db) {
-        const adminId = currentUser.uid;
+        const adminId = currentUser.id;
         console.log('🔑 Admin ID being queried:', adminId);
         db.collection('examData').doc(adminId).get().then(doc => {
             console.log('📖 Firebase doc exists:', doc.exists);
@@ -2142,8 +2142,8 @@ if (saveLessonBtn) {
                     createdAt: new Date().toISOString()
                 };
                 
-                console.log('🔑 Current user ID:', currentUser.uid);
-                db.collection('examData').doc(currentUser.uid).get().then(doc => {
+                console.log('🔑 Current user ID:', currentUser.id);
+                db.collection('examData').doc(currentUser.id).get().then(doc => {
                     console.log('📖 Lesson save: checking Firebase examData...');
                     console.log('📖 Doc exists at save time:', doc.exists);
                     let data = doc.exists ? doc.data() : {};
@@ -2161,7 +2161,7 @@ if (saveLessonBtn) {
                     data[activeSubject].lessons.push(newLesson);
                     console.log('💾 Saving to Firebase:', data[activeSubject].lessons);
                     
-                    db.collection('examData').doc(currentUser.uid).set(data, { merge: true }).then(() => {
+                    db.collection('examData').doc(currentUser.id).set(data, { merge: true }).then(() => {
                         console.log('✅ Lesson created successfully');
                         showNotification(`Lesson "${name}" created`, 'success', 2000);
                         renderAdminLessons(activeSubject);
