@@ -1901,12 +1901,12 @@ function updateMockBoardTotal() {
     document.getElementById('mock-board-total-count').textContent = total;
 }
 
-// Get accessible questions: user's own + admin's public questions
+// Get accessible questions: user's own + admin's public questions + admin's assigned private questions
 async function getAccessibleQuestions() {
     // Start with user's own questions
     const allQuestions = JSON.parse(JSON.stringify(eceDB)); // Deep copy
     
-    // If logged in, also fetch admin's public questions from Firebase
+    // If logged in, also fetch admin's public AND assigned questions from Firebase
     if (currentUser && db) {
         try {
             const adminsSnapshot = await db.collection('users').where('isAdmin', '==', true).get();
@@ -1917,27 +1917,33 @@ async function getAccessibleQuestions() {
                 
                 if (adminExamDataSnap.exists) {
                     const adminData = adminExamDataSnap.data();
+                    const currentUserEmail = (currentUser.email || '').toLowerCase();
                     
-                    // Merge admin's public courses/questions into user's eceDB
+                    // Merge admin's public AND assigned private courses/questions into user's eceDB
                     for (const subject in adminData) {
                         if (!allQuestions[subject]) {
                             allQuestions[subject] = { courses: [] };
                         }
                         
                         for (const adminCourse of adminData[subject].courses || []) {
-                            // Filter for only public questions
-                            const publicQuestions = (adminCourse.questions || []).filter(q => 
-                                q.visibility === 'public' || !q.visibility
-                            );
+                            // Filter for questions that are:
+                            // 1. Public (everyone sees them)
+                            // 2. Private but assigned to this user (only assigned users see them)
+                            const accessibleQuestions = (adminCourse.questions || []).filter(q => {
+                                const isPublic = q.visibility === 'public' || !q.visibility;
+                                const isAssignedToUser = q.assignedTo && Array.isArray(q.assignedTo) && 
+                                                       q.assignedTo.some(email => email.toLowerCase() === currentUserEmail);
+                                return isPublic || isAssignedToUser;
+                            });
                             
-                            if (publicQuestions.length > 0) {
+                            if (accessibleQuestions.length > 0) {
                                 // Check if course already exists in user's data
                                 const existingCourse = allQuestions[subject].courses.find(c => c.id === adminCourse.id);
                                 if (!existingCourse) {
-                                    // Add admin's course with only public questions
+                                    // Add admin's course with accessible questions
                                     allQuestions[subject].courses.push({
                                         ...adminCourse,
-                                        questions: publicQuestions,
+                                        questions: accessibleQuestions,
                                         isAdmin: true
                                     });
                                 }
@@ -3954,27 +3960,33 @@ document.addEventListener('DOMContentLoaded', async () => {
                         
                         if (adminExamDataSnap.exists) {
                             const adminData = adminExamDataSnap.data();
+                            const currentUserEmail = (currentUser.email || '').toLowerCase();
                             
-                            // Merge admin's public courses/questions into user's eceDB
+                            // Merge admin's public AND assigned private courses/questions into user's eceDB
                             for (const subject in adminData) {
                                 if (!eceDB[subject]) {
                                     eceDB[subject] = { courses: [] };
                                 }
                                 
                                 for (const adminCourse of adminData[subject].courses || []) {
-                                    // Filter for only public questions
-                                    const publicQuestions = (adminCourse.questions || []).filter(q => 
-                                        q.visibility === 'public' || !q.visibility
-                                    );
+                                    // Filter for questions that are:
+                                    // 1. Public (everyone sees them)
+                                    // 2. Private but assigned to this user (only assigned users see them)
+                                    const accessibleQuestions = (adminCourse.questions || []).filter(q => {
+                                        const isPublic = q.visibility === 'public' || !q.visibility;
+                                        const isAssignedToUser = q.assignedTo && Array.isArray(q.assignedTo) && 
+                                                               q.assignedTo.some(email => email.toLowerCase() === currentUserEmail);
+                                        return isPublic || isAssignedToUser;
+                                    });
                                     
-                                    if (publicQuestions.length > 0) {
+                                    if (accessibleQuestions.length > 0) {
                                         // Check if course already exists in user's data
                                         const existingCourse = eceDB[subject].courses.find(c => c.id === adminCourse.id);
                                         if (!existingCourse) {
-                                            // Add admin's course with only public questions
+                                            // Add admin's course with accessible questions
                                             eceDB[subject].courses.push({
                                                 ...adminCourse,
-                                                questions: publicQuestions,
+                                                questions: accessibleQuestions,
                                                 isAdmin: true
                                             });
                                         }
