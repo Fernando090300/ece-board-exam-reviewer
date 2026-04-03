@@ -1795,10 +1795,8 @@ function viewPDF(lesson) {
         return;
     }
     
-    pdfViewerTitle.textContent = lesson.title;
-    // Set the iframe source directly - works for both Google Drive preview URLs and local data URLs
-    pdfViewerIframe.src = lesson.pdfUrl;
-    pdfViewerModal.classList.remove('hidden');
+    // Open Google Drive PDF in a new window/tab
+    window.open(lesson.pdfUrl, '_blank');
 }
 
 // Lesson button event listeners
