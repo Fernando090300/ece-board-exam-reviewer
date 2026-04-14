@@ -23,6 +23,111 @@ The primary purpose of this project is to simulate real-world ECE board exam con
 
 ## VERSION HISTORY
 
+### v5.14 (April 14, 2026) - *Exam Mode UI: Hide Navigation, Show Quit Button*
+- **Summary:** When users start an exam, quiz, or mock board test, the navigation dock is hidden and replaced with a prominent "Quit Exam" button. This provides a focused, distraction-free exam experience and prevents accidental navigation away from the exam.
+- **Features Modified:**
+  - **Enter Exam Mode:** When starting practice exam, quiz, or mock board → navigation dock disappears, quit button appears
+  - **Exit Exam Mode:** When finishing exam and viewing results → dock reappears, quit button hidden
+  - **Quit Button Logic:** Red gradient button at bottom-center of screen
+  - **Confirmation Dialog:** Clicking quit asks "Are you sure?" before exiting
+  - **State Reset:** Quitting clears exam state and returns user to quiz/exam selection screen
+- **Files Modified:**
+  - `index.html`: Added exam-mode-quit-btn element with styling
+  - `script.js`: 
+    - Added `enterExamMode()` function (hides dock, shows quit button)
+    - Added `exitExamMode()` function (shows dock, hides quit button)
+    - Added `setupExamQuitButton()` function (handles quit button click with confirmation)
+    - Called `enterExamMode()` in: `initializeExam()`, `initializeMockBoard()`, `loadNextSection()`
+    - Called `exitExamMode()` in: `finalizeExam()`, `finalizeMockBoard()`
+- **User Experience:**
+  - Exam starts → Dock disappears, Quit button appears at bottom
+  - User navigates questions via timer and navigation bar (dock not visible)
+  - User completes exam → Dock reappears, Quit button hidden
+  - Results screen shows with search functionality and review options
+  - Clicking Quit at any time → Confirmation → Returns to select exam screen
+- **Technical Implementation:**
+  - Exam mode toggled using `display: none/flex` for dock
+  - Quit button state managed with `display: none/block`
+  - All exam types covered: practice exams, quizzes, mock board (all sections)
+  - Section breaks during mock board keep dock hidden, quit button visible
+  - Final mock board results show dock, hide quit button
+
+### v5.13 (April 14, 2026) - *Modal Search - Search Button in Navigation*
+- **Summary:** Completely redesigned search to be a prominent button in the main navigation dock. When clicked, a beautiful modal opens with search input at top and results below. After entering search, the header shrinks and results take focus.
+- **Features Modified:**
+  - **Search Button in Dock:** Added a 🔍 search icon to the main navigation (like Home, Modules, Exam, Progress, Profile)
+  - **Modal Interface:** Elegant modal that opens when clicking the search button
+  - **Progressive Reveal:** Search bar at top of modal, results appear and fill the space below
+  - **Header Animation:** Search header smoothly shrinks after you enter search
+  - **Removed Sticky Bar:** No more search bar cluttering the results section
+  - **Full Article Read:** Click any Wikipedia result to read the complete article within the modal
+  - **Back Navigation:** Easy back button to return to search results
+  - **Google Button:** Prominent button to open Google search in new tab when needed
+- **User Flow:**
+  1. User sees search icon (🔍) in main navigation dock
+  2. Clicks search icon → Modal opens with large search input
+  3. User types "emitter bypass capacitor" and hits Enter
+  4. Search header shrinks to top (height: 80px → 60px)
+  5. Wikipedia results appear below the input
+  6. User can:
+     - Click Wikipedia result → Article loads in modal
+     - Click "Google Search" button → Opens Google (user choice)
+     - Click "← Back" → Return to search results
+  7. Modal stays open, user stays in app
+- **Technical Details:**
+  - Search button added to `.glass-dock` navigation component
+  - Modal dialog (fullscreen overlay at 70vh height)
+  - Smooth CSS transitions for header animation
+  - Wikipedia API for embedded content (no CORS issues)
+  - All interactions contained within modal (no page navigation)
+  - Mobile responsive
+- **Design Improvements:**
+  - Cleaner exam results interface (no sticky search bar)
+  - Search is discoverable as a main navigation item
+  - Progressive interface (empty state → results → article view)
+  - Professional modal appearance with animations
+- **Impact:** Search is now a first-class feature in navigation, with delightful UX that feels native to the app.
+
+### v5.12.3 (April 14, 2026) - *Wikipedia Search + Google Button*
+- **Summary:** Added a fixed search bar at the top of all exam result sections (both practice and mock board) with an embedded web search side panel that displays real search results without leaving the site.
+- **Features Added:**
+  - **Fixed Search Bar:** Positioned at the top of result sections (both practice quiz and mock board results)
+  - **Right-Side Search Panel:** Slides in from the right (40% width) with smooth animation
+  - **Embedded Web Search:** Uses DuckDuckGo API (free, no auth required) to fetch real search results
+  - **Live Results Display:** Shows related topics and links directly in the panel with loading animation
+  - **Dismissible:** X button closes the search panel
+  - **Quick Resource Links:** Wikipedia, YouTube, and Google links for alternative searches
+  - **Error Handling:** Graceful fallback if search temporarily fails
+- **User Flow:**
+  1. After finishing exam, user sees results with a search bar at the top
+  2. User types a concept/term (e.g., "BJT amplifier", "Laplace transform", "capacitor")
+  3. Clicks search or presses Enter → Side panel slides in
+  4. Real web results load in the panel from DuckDuckGo API
+  5. User can click any result (opens in new tab if desired)
+  6. Or use Quick Links (Wikipedia/YouTube) in the same panel
+  7. Can search multiple times without closing panel
+  8. Panel stays on the site - no forced redirects
+- **Technical Details:**
+  - Uses DuckDuckGo Instant Answer API (free tier, no rate limits)
+  - CORS-enabled for browser requests
+  - No API key or backend setup required
+  - Fully responsive and mobile-friendly
+- **Impact:** Users can research exam concepts while reviewing their results, all within the app with embedded web search results - no new tab popups unless user chooses to click a result.
+
+### v5.11 (April 14, 2026) - *Enhanced Result Display with ABCD Format & Full LaTeX Support*
+- **Summary:** Upgraded the exam result section to display all answer choices with the correct answer highlighted, added ABCD formatting to both exam and result sections, and enabled full LaTeX mathematical notation support across results.
+- **Features Modified:**
+  - **ABCD Formatting in Exam:** Quiz and exam options now display as "A) Option Text", "B) Option Text", etc. instead of plain text with dots
+  - **Complete Options Display in Results:** Result feedback now shows all four answer choices (A, B, C, D) for each question with visual highlighting:
+    - Correct answer: Green background and border with checkmark (✓)
+    - User's incorrect answer: Red background and border with error mark (✗)
+    - Other options: Default border
+  - **LaTeX Support in Results:** Mathematical notation (e.g., $\sin(x)$, $$\frac{d}{dx}$$) now renders properly in:
+    - Question text in results section
+    - All answer options (A, B, C, D)
+  - **MathJax Integration:** Added MathJax typesetPromise() calls to auto-render all mathematical content after exam results are displayed
+- **Impact:** Users get a clearer, more educational review of exam results with visual emphasis on correct answers and full mathematical notation support for technical questions
+
 ### v5.10 (April 4, 2026) - *Lesson Quiz Return Navigation Fix*
 - **Summary:** Fixed the "Return to Lessons" action after completing a lesson quiz.
 - **Features Modified:**

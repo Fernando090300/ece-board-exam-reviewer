@@ -2491,7 +2491,7 @@ function showLessonQuizModal(lesson, questions) {
             quizHTML += `
                 <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; color: var(--text-main);">
                     <input type="radio" name="q${idx}" value="${optIdx}" style="cursor: pointer;">
-                    <span>${String.fromCharCode(65 + optIdx)}) ${opt}</span>
+                    <span><strong>${String.fromCharCode(65 + optIdx)}</strong>) ${opt}</span>
                 </label>
             `;
         });
@@ -3806,6 +3806,9 @@ function initializeMockBoard() {
     startScreen.classList.add('hidden');
     examContainer.classList.remove('hidden');
     
+    // Hide dock and show quit button
+    enterExamMode();
+    
     // Collect questions organized by subject
     sectionQuestionsPool = {};
     sectionAnswers = {};
@@ -3869,6 +3872,9 @@ function loadNextSection() {
         return;
     }
     
+    // Ensure exam mode is active for next section
+    enterExamMode();
+    
     // Set up current section
     currentSubject = subjects[currentSection];
     examQuestionsPool = sectionQuestionsPool[currentSubject];
@@ -3887,6 +3893,9 @@ function loadNextSection() {
 
 function finalizeMockBoard() {
     clearInterval(timerInterval);
+    
+    // Exit exam mode
+    exitExamMode();
     
     // Calculate scores per subject with weighted results
     const scores = {};
@@ -3930,11 +3939,19 @@ function finalizeMockBoard() {
     
     // Display results
     displayMockBoardResults(scores, weightedTotal);
+    
+    // Trigger MathJax rendering for mock board results
+    if (window.MathJax) {
+        MathJax.typesetPromise().catch(err => console.log(err));
+    }
 }
 
 function initializeExam() {
     startScreen.classList.add('hidden');
     examContainer.classList.remove('hidden');
+    
+    // Hide dock and show quit button
+    enterExamMode();
 
     // Use the selected course or fallback to all questions
     let questionsToUse = selectedCourseDataForExam.questions;
@@ -4036,11 +4053,12 @@ function loadQuestion(index) {
         
         label.appendChild(radio);
         const textSpan = document.createElement('span');
-        // Support LaTeX in options
+        // Add ABCD format and support LaTeX in options
+        const optionLetter = String.fromCharCode(65 + idx);
         if (opt && (opt.includes('$') || opt.includes('<'))) {
-            textSpan.innerHTML = opt;
+            textSpan.innerHTML = `<strong>${optionLetter})</strong> ${opt}`;
         } else {
-            textSpan.textContent = opt;
+            textSpan.textContent = `${optionLetter}) ${opt}`;
         }
         label.appendChild(textSpan);
         optionsContainer.appendChild(label);
@@ -4098,6 +4116,9 @@ function startTimer() {
 
 function finalizeExam() {
     clearInterval(timerInterval);
+    
+    // Restore dock and hide quit button
+    exitExamMode();
     
     // For mock board - show break screen and move to next section
     if (examMode === 'mockboard') {
@@ -4247,15 +4268,50 @@ function finalizeExam() {
         const isCorrect = uAnsIdx === q.correct;
         if (isCorrect) score++;
         
+        // Build all options with correct one highlighted
+        let optionsHTML = '<div style="margin-top: 1rem; display: grid; gap: 0.5rem;">';
+        q.options.forEach((opt, optIdx) => {
+            const isUserAnswer = optIdx === uAnsIdx;
+            const isCorrectAnswer = optIdx === q.correct;
+            let bgColor = 'transparent';
+            let borderColor = 'var(--border)';
+            let textColor = 'var(--text-main)';
+            
+            if (isCorrectAnswer) {
+                bgColor = 'rgba(16, 185, 129, 0.1)';
+                borderColor = 'var(--success)';
+                textColor = 'var(--success)';
+            } else if (isUserAnswer && !isCorrect) {
+                bgColor = 'rgba(239, 68, 68, 0.1)';
+                borderColor = 'var(--error)';
+                textColor = 'var(--error)';
+            }
+            
+            const optionLetter = String.fromCharCode(65 + optIdx);
+            const badge = isCorrectAnswer ? '✓ Correct' : isUserAnswer ? '✗ Your answer' : '';
+            const optHTML = opt && (opt.includes('$') || opt.includes('<')) ? opt : opt;
+            
+            optionsHTML += `
+                <div style="padding: 0.75rem; background: ${bgColor}; border: 1.5px solid ${borderColor}; border-radius: var(--radius); color: ${textColor};">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <strong>${optionLetter})</strong>
+                        <span style="font-size: 0.75rem; font-weight: 600;">${badge}</span>
+                    </div>
+                    <div style="margin-top: 0.25rem;">${optHTML}</div>
+                </div>
+            `;
+        });
+        optionsHTML += '</div>';
+        
+        // Support LaTeX in question text
+        const questionHTML = q.question && (q.question.includes('$') || q.question.includes('<')) 
+            ? q.question 
+            : q.question;
+        
         reviewHTML += `
             <div class="review-item" style="border-color: ${isCorrect ? 'var(--border)' : 'var(--error)'}">
-                <p style="font-weight: 600; color: var(--text-main)">Question ${i + 1}: ${q.question}</p>
-                <div style="font-size: 0.9rem; margin-top: 0.5rem; display: grid; gap: 0.25rem;">
-                    <div style="color: ${isCorrect ? 'var(--success)' : 'var(--error)'}">
-                        Your Answer: ${uAnsIdx !== null ? q.options[uAnsIdx] : 'No Answer Submitted'}
-                    </div>
-                    ${!isCorrect ? `<div style="color: var(--success)">Correct Answer: ${q.options[q.correct]}</div>` : ''}
-                </div>
+                <p style="font-weight: 600; color: var(--text-main)">Question ${i + 1}: ${questionHTML}</p>
+                ${optionsHTML}
             </div>
         `;
     });
@@ -4272,7 +4328,8 @@ function finalizeExam() {
     ` : '';
     
     examContainer.innerHTML = `
-        <div class="text-center" style="padding: 4rem 2rem; max-width: 700px; margin: 0 auto;">
+        <!-- Main Results Content -->
+        <div class="text-center" style="padding: 2rem; max-width: 700px; margin: 0 auto;">
             <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Simulation Finalized</h2>
             <p class="text-muted">Review your performance diagnostics below.</p>
             
@@ -4294,6 +4351,11 @@ function finalizeExam() {
             <button class="btn btn-primary" onclick="location.reload()" style="margin-top: 3rem; width: 100%;">Acknowledge & Return to Dashboard</button>
         </div>
     `;
+
+    // Trigger MathJax rendering for exam results
+    if (window.MathJax) {
+        MathJax.typesetPromise().catch(err => console.log(err));
+    }
 
     // Save to exam history
     const examResult = {
@@ -4322,6 +4384,8 @@ function finalizeExam() {
             });
         }
     }
+
+    // Search is now handled via the modal
 }
 
 function displayMockBoardResults(scores, weightedScore) {
@@ -4350,7 +4414,8 @@ function displayMockBoardResults(scores, weightedScore) {
     ` : '';
     
     examContainer.innerHTML = `
-        <div class="text-center" style="padding: 4rem 2rem; max-width: 700px; margin: 0 auto;">
+        <!-- Main Results Content -->
+        <div class="text-center" style="padding: 2rem; max-width: 700px; margin: 0 auto;">
             <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Mock Board Complete</h2>
             <p class="text-muted">Board Exam Simulation Results</p>
             
@@ -4376,6 +4441,11 @@ function displayMockBoardResults(scores, weightedScore) {
         </div>
     `;
     
+    // Trigger MathJax rendering for mock board results
+    if (window.MathJax) {
+        MathJax.typesetPromise().catch(err => console.log(err));
+    }
+    
     // Add event listener for guest login button on mock board results
     if (!currentUser) {
         const saveMockboardResultsLoginBtn = document.getElementById('save-mockboard-results-login-btn');
@@ -4387,6 +4457,8 @@ function displayMockBoardResults(scores, weightedScore) {
             });
         }
     }
+
+    // Search is now handled via the modal
 }
 
 // --- Analytics (Progress Logic) ---
@@ -6002,4 +6074,407 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Redirect to home if not logged in
         document.getElementById('auth-status').style.display = 'flex';
     }
+
+    // Setup modal search functionality
+    setupSearchModal();
+    
+    // Setup exam quit button
+    setupExamQuitButton();
 });
+
+// --- Exam Mode UI Management ---
+function enterExamMode() {
+    // Hide the dock navigation
+    const dock = document.querySelector('.glass-dock');
+    if (dock) dock.style.display = 'none';
+    
+    // Show the quit button
+    const quitBtn = document.getElementById('exam-mode-quit-btn');
+    if (quitBtn) quitBtn.style.display = 'block';
+}
+
+function exitExamMode() {
+    // Show the dock navigation
+    const dock = document.querySelector('.glass-dock');
+    if (dock) dock.style.display = 'flex';
+    
+    // Hide the quit button
+    const quitBtn = document.getElementById('exam-mode-quit-btn');
+    if (quitBtn) quitBtn.style.display = 'none';
+}
+
+// Setup exam mode - Quit button functionality
+function setupExamQuitButton() {
+    const quitBtn = document.getElementById('quit-exam-btn');
+    if (!quitBtn) return;
+    
+    quitBtn.addEventListener('click', () => {
+        // Show custom quit confirmation modal
+        const quitModal = document.getElementById('quit-exam-modal');
+        if (quitModal) {
+            quitModal.classList.remove('hidden');
+        }
+    });
+    
+    // Handle quit confirmation
+    const quitConfirmBtn = document.getElementById('quit-confirm-btn');
+    if (quitConfirmBtn) {
+        quitConfirmBtn.addEventListener('click', () => {
+            // Clear exam state
+            clearInterval(timerInterval);
+            examMode = 'practice';
+            currentQuestionIndex = 0;
+            currentSection = 0;
+            examQuestionsPool = [];
+            userAnswers = [];
+            selectedCourseDataForExam = null;
+            sectionQuestionsPool = {};
+            sectionAnswers = {};
+            currentLessonQuiz = null;
+            
+            // Exit exam mode
+            exitExamMode();
+            
+            // Hide exam container
+            const examContainer = document.getElementById('quiz-container');
+            const startScreen = document.getElementById('quiz-start-screen');
+            if (examContainer) examContainer.classList.add('hidden');
+            if (startScreen) startScreen.classList.remove('hidden');
+            
+            // Hide the modal
+            const quitModal = document.getElementById('quit-exam-modal');
+            if (quitModal) quitModal.classList.add('hidden');
+            
+            // Navigate back to quiz home
+            const quizNav = document.querySelector('[data-target="quiz"]');
+            if (quizNav) quizNav.click();
+        });
+    }
+    
+    // Handle cancel
+    const quitCancelBtn = document.getElementById('quit-cancel-btn');
+    if (quitCancelBtn) {
+        quitCancelBtn.addEventListener('click', () => {
+            const quitModal = document.getElementById('quit-exam-modal');
+            if (quitModal) quitModal.classList.add('hidden');
+        });
+    }
+}
+
+// --- Results Search Functionality ---
+// Setup modal search functionality
+function setupSearchModal() {
+    const searchNavBtn = document.getElementById('search-nav-btn');
+    const searchModal = document.getElementById('search-modal');
+    const searchInput = document.getElementById('search-modal-input');
+    const closeSearchBtn = document.getElementById('search-modal-close-btn');
+    const searchHeader = document.getElementById('search-header');
+    const resultsContainer = document.getElementById('search-results-container');
+    
+    if (!searchNavBtn || !searchModal) return;
+    
+    // Open modal when clicking search button
+    searchNavBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        searchModal.classList.remove('hidden');
+        searchInput.focus();
+        // Reset to initial state
+        searchHeader.style.padding = '2rem';
+        searchHeader.style.minHeight = '100px';
+        resultsContainer.innerHTML = `
+            <div style="text-align: center; color: var(--text-muted); padding: 3rem 1rem;">
+                <p style="font-size: 1.1rem; margin: 0;">🔍 Type something to search</p>
+                <p style="font-size: 0.9rem; margin: 0.5rem 0 0 0;">Search Wikipedia for concepts and articles</p>
+            </div>
+        `;
+        searchInput.value = '';
+    });
+    
+    // Close modal
+    closeSearchBtn.addEventListener('click', () => {
+        searchModal.classList.add('hidden');
+    });
+    
+    // Close when clicking outside modal
+    searchModal.addEventListener('click', (e) => {
+        if (e.target === searchModal) {
+            searchModal.classList.add('hidden');
+        }
+    });
+    
+    // Search on Enter key
+    searchInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const query = searchInput.value.trim();
+            if (query) {
+                performModalSearch(query);
+            }
+        }
+    });
+}
+
+function performModalSearch(query) {
+    const searchHeader = document.getElementById('search-header');
+    const resultsContainer = document.getElementById('search-results-container');
+    
+    // Show loading
+    resultsContainer.innerHTML = `
+        <div style="text-align: center; padding: 2rem;">
+            <div style="animation: spin 1s linear infinite; font-size: 2rem; margin-bottom: 1rem;">⏳</div>
+            <p style="color: var(--text-muted);">Searching for <strong style="color: var(--text-main);">"${query}"</strong>...</p>
+        </div>
+    `;
+    
+    // Animate header to shrink
+    searchHeader.style.outline = 'all 0.3s ease';
+    searchHeader.style.padding = '1rem 2rem';
+    searchHeader.style.minHeight = 'auto';
+    
+    // Fetch from Wikipedia API
+    fetch(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*`)
+        .then(response => response.json())
+        .then(data => {
+            displayModalWikipediaResults(query, data);
+        })
+        .catch(error => {
+            console.error('Search error:', error);
+            resultsContainer.innerHTML = `
+                <div style="padding: 1.5rem; text-align: center;">
+                    <p style="color: var(--error); margin: 0;">❌ Search error</p>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0.5rem 0;">Try searching for a different term</p>
+                </div>
+            `;
+        });
+}
+
+function displayGoogleSearchResults(query) {
+    // Legacy function kept for compatibility, calls modal version
+    performModalSearch(query);
+}
+
+function displayModalWikipediaResults(query, data) {
+    const resultsContainer = document.getElementById('search-results-container');
+    
+    resultsContainer.innerHTML = '';
+    const container = document.createElement('div');
+    
+    // Add Google search button
+    const googleBtn = document.createElement('a');
+    googleBtn.href = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+    googleBtn.target = '_blank';
+    googleBtn.style.display = 'flex';
+    googleBtn.style.alignItems = 'center';
+    googleBtn.style.justifyContent = 'center';
+    googleBtn.style.gap = '0.75rem';
+    googleBtn.style.padding = '0.75rem 1rem';
+    googleBtn.style.background = 'linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%)';
+    googleBtn.style.color = 'white';
+    googleBtn.style.textDecoration = 'none';
+    googleBtn.style.borderRadius = 'var(--radius)';
+    googleBtn.style.fontWeight = '600';
+    googleBtn.style.marginBottom = '1.5rem';
+    googleBtn.style.cursor = 'pointer';
+    googleBtn.style.transition = 'transform 0.2s';
+    googleBtn.style.fontSize = '0.95rem';
+    googleBtn.onmouseover = () => googleBtn.style.transform = 'scale(1.02)';
+    googleBtn.onmouseout = () => googleBtn.style.transform = 'scale(1)';
+    googleBtn.innerHTML = `
+        <span>🔍</span>
+        <span>Search on Google</span>
+        <span style="font-size: 1.1rem;">⬈</span>
+    `;
+    container.appendChild(googleBtn);
+    
+    // Add results title with search query
+    const resultsTitle = document.createElement('div');
+    resultsTitle.style.marginBottom = '1.5rem';
+    resultsTitle.style.paddingBottom = '1rem';
+    resultsTitle.style.borderBottom = '1px solid var(--border)';
+    resultsTitle.innerHTML = `
+        <h4 style="margin: 0 0 0.5rem 0; color: var(--text-main);">Wikipedia Results</h4>
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.9rem;">for <strong style="color: var(--primary);">"${query}"</strong></p>
+    `;
+    container.appendChild(resultsTitle);
+    
+    if (data.query && data.query.search && data.query.search.length > 0) {
+        const resultsList = document.createElement('div');
+        resultsList.style.display = 'grid';
+        resultsList.style.gap = '0.75rem';
+        
+        data.query.search.slice(0, 8).forEach(result => {
+            const resultCard = document.createElement('div');
+            resultCard.style.padding = '1rem';
+            resultCard.style.background = 'var(--bg-color)';
+            resultCard.style.border = '1px solid var(--border)';
+            resultCard.style.borderRadius = 'var(--radius)';
+            resultCard.style.cursor = 'pointer';
+            resultCard.style.transition = 'all 0.2s';
+            
+            resultCard.onmouseover = () => {
+                resultCard.style.background = 'var(--bg-alt)';
+                resultCard.style.borderColor = 'var(--primary)';
+                resultCard.style.transform = 'translateX(4px)';
+            };
+            resultCard.onmouseout = () => {
+                resultCard.style.background = 'var(--bg-color)';
+                resultCard.style.borderColor = 'var(--border)';
+                resultCard.style.transform = 'translateX(0)';
+            };
+            
+            // Clean snippet text
+            let snippet = result.snippet.replace(/<[^>]*>/g, '');
+            if (snippet.length > 120) {
+                snippet = snippet.substring(0, 120) + '...';
+            }
+            
+            resultCard.innerHTML = `
+                <div style="color: var(--primary); font-weight: 600; margin-bottom: 0.5rem; font-size: 0.95rem;">
+                    📖 ${result.title}
+                </div>
+                <div style="color: var(--text-muted); font-size: 0.85rem; line-height: 1.4;">
+                    ${snippet}
+                </div>
+            `;
+            
+            resultCard.onclick = () => displayModalWikipediaArticle(result.title);
+            resultsList.appendChild(resultCard);
+        });
+        
+        container.appendChild(resultsList);
+    } else {
+        const emptyState = document.createElement('div');
+        emptyState.style.padding = '1.5rem';
+        emptyState.style.background = 'var(--bg-alt)';
+        emptyState.style.borderRadius = 'var(--radius)';
+        emptyState.style.textAlign = 'center';
+        emptyState.innerHTML = `
+            <p style="color: var(--text-muted); margin: 0; font-size: 0.9rem;">
+                No results found. Try a different search term.
+            </p>
+        `;
+        container.appendChild(emptyState);
+    }
+    
+    resultsContainer.appendChild(container);
+}
+
+function displayModalWikipediaArticle(title) {
+    const resultsContainer = document.getElementById('search-results-container');
+    
+    // Show loading
+    resultsContainer.innerHTML = `
+        <div style="text-align: center; padding: 2rem;">
+            <div style="animation: spin 1s linear infinite; font-size: 2rem; margin-bottom: 1rem;">⏳</div>
+            <p style="color: var(--text-muted);">Loading <strong style="color: var(--text-main);">"${title}"</strong>...</p>
+        </div>
+    `;
+    
+    // Fetch article content from Wikipedia API
+    fetch(`https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(title)}&prop=extracts&explaintext=true&format=json&origin=*`)
+        .then(response => response.json())
+        .then(data => {
+            const pages = data.query.pages;
+            const page = Object.values(pages)[0];
+            
+            if (page.extract) {
+                displayModalArticleContent(title, page.extract);
+            } else {
+                resultsContainer.innerHTML = `
+                    <div style="padding: 1.5rem;">
+                        <button onclick="performModalSearch('${title}')" style="padding: 0.75rem 1rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; margin-bottom: 1rem;">
+                            ← Back to Results
+                        </button>
+                        <p style="color: var(--error);">Could not load article content</p>
+                    </div>
+                `;
+            }
+        })
+        .catch(error => {
+            console.error('Article fetch error:', error);
+            resultsContainer.innerHTML = `
+                <div style="padding: 1.5rem;">
+                    <button onclick="location.reload()" style="padding: 0.75rem 1rem; background: var(--primary); color: white; border: none; border-radius: var(--radius); cursor: pointer; margin-bottom: 1rem;">
+                        ← Back to Search
+                    </button>
+                    <p style="color: var(--error);">Error loading article</p>
+                </div>
+            `;
+        });
+}
+
+function displayModalArticleContent(title, extract) {
+    const resultsContainer = document.getElementById('search-results-container');
+    resultsContainer.innerHTML = '';
+    
+    const container = document.createElement('div');
+    
+    // Back button
+    const backBtn = document.createElement('button');
+    backBtn.innerHTML = '← Back to Results';
+    backBtn.style.padding = '0.75rem 1rem';
+    backBtn.style.background = 'var(--primary)';
+    backBtn.style.color = 'white';
+    backBtn.style.border = 'none';
+    backBtn.style.borderRadius = 'var(--radius)';
+    backBtn.style.cursor = 'pointer';
+    backBtn.style.marginBottom = '1.5rem';
+    backBtn.style.fontWeight = '600';
+    backBtn.style.transition = 'opacity 0.2s';
+    backBtn.onmouseover = () => backBtn.style.opacity = '0.9';
+    backBtn.onmouseout = () => backBtn.style.opacity = '1';
+    backBtn.onclick = () => {
+        // Get the search input value or use a default
+        const searchInput = document.getElementById('search-modal-input');
+        const query = searchInput ? searchInput.value : title;
+        performModalSearch(query);
+    };
+    container.appendChild(backBtn);
+    
+    // Article title
+    const titleElement = document.createElement('h2');
+    titleElement.textContent = title;
+    titleElement.style.margin = '0 0 1rem 0';
+    titleElement.style.color = 'var(--text-main)';
+    titleElement.style.fontSize = '1.3rem';
+    titleElement.style.paddingBottom = '0.75rem';
+    titleElement.style.borderBottom = '2px solid var(--border)';
+    container.appendChild(titleElement);
+    
+    // Article content
+    const contentDiv = document.createElement('div');
+    contentDiv.style.color = 'var(--text-main)';
+    contentDiv.style.fontSize = '0.95rem';
+    contentDiv.style.lineHeight = '1.6';
+    
+    // Split content into paragraphs and add styling
+    const paragraphs = extract.split('\n').filter(p => p.trim());
+    paragraphs.slice(0, 15).forEach((para, idx) => {
+        if (para.trim()) {
+            const p = document.createElement('p');
+            p.textContent = para;
+            p.style.marginBottom = '1rem';
+            if (idx === 0) {
+                p.style.fontWeight = '600';
+                p.style.color = 'var(--primary)';
+                p.style.marginBottom = '1.5rem';
+            }
+            contentDiv.appendChild(p);
+        }
+    });
+    
+    // Add "read more on Wikipedia" link
+    const moreLink = document.createElement('div');
+    moreLink.style.marginTop = '2rem';
+    moreLink.style.paddingTop = '1rem';
+    moreLink.style.borderTop = '1px solid var(--border)';
+    moreLink.innerHTML = `
+        <a href="https://en.wikipedia.org/wiki/${encodeURIComponent(title)}" target="_blank" style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--primary); text-decoration: none; font-size: 0.9rem; cursor: pointer;">
+            📖 Read full article on Wikipedia
+            <span>→</span>
+        </a>
+    `;
+    contentDiv.appendChild(moreLink);
+    
+    container.appendChild(contentDiv);
+    resultsContainer.appendChild(container);
+}

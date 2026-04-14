@@ -682,6 +682,10 @@ textarea:focus {
 .review-item p { margin-bottom: 0.25rem; font-size: 0.95rem; }
 
 /* Custom Modal Styles */
+.hidden {
+    display: none !important;
+}
+
 .modal-overlay {
     position: fixed;
     top: 0; left: 0; right: 0; bottom: 0;
@@ -693,13 +697,9 @@ textarea:focus {
     overflow-y: auto;
     padding: 1rem;
     z-index: 1000;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.3s ease;
-}
-.modal-overlay:not(.hidden) {
     opacity: 1;
     pointer-events: auto;
+    transition: opacity 0.3s ease;
 }
 .modal-content {
     background: var(--card-bg);
@@ -711,6 +711,30 @@ textarea:focus {
     max-height: calc(100vh - 2rem);
     overflow-y: auto;
     position: relative;
+}
+
+/* Search Modal Content */
+.search-modal-content {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    width: 90%;
+    max-width: 700px;
+    height: 70vh;
+    max-height: calc(100vh - 4rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+}
+
+.search-modal-content #search-header {
+    flex-shrink: 0;
+}
+
+.search-modal-content #search-results-container {
+    flex: 1;
 }
 
 /* Firebase Sync Notification Container */
@@ -929,4 +953,13 @@ textarea:focus {
 }
 .course-selection-item.selected .course-info {
     color: rgba(255, 255, 255, 0.9);
+}
+
+/* Search Results Panel */
+#search-results-panel {
+    box-shadow: -2px 0 8px rgba(0, 0, 0, 0.3);
+}
+
+#search-results-panel iframe {
+    filter: brightness(0.95);
 }
